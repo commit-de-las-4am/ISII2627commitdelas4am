@@ -18,10 +18,10 @@
 
     @if (!compra.LineasCompra.Any())
     {
-        <div class="alert alert-warning">
+        <div class="alert alert-warning" id="NoAccesoriosSelected">
             No has seleccionado ningún accesorio todavía.
         </div>
-        <button class="btn btn-secondary" @onclick="VolverASeleccion">
+        <button class="btn btn-secondary" id="VolverSeleccion" @onclick="VolverASeleccion">
             Volver a seleccionar accesorios
         </button>
     }
@@ -29,7 +29,7 @@
     {
         <EditForm Model="compra" OnValidSubmit="OpenDialog">
             <DataAnnotationsValidator />
-            <ValidationSummary class="text-danger" />
+            <ValidationSummary class="text-danger" id="ValidationSummary" />
 
             <div class="row g-3 mb-4">
                 <div class="col-md-6">
@@ -76,7 +76,8 @@
                         <tr>
                             <td>@(info?.Nombre ?? $"Accesorio #{linea.AccesorioId}")</td>
                             <td>
-                                <input type="number" class="form-control form-control-sm" style="width: 80px;"
+                                <input type="number" id="Cantidad_@linea.AccesorioId"
+                                       class="form-control form-control-sm" style="width: 80px;"
                                        min="1" max="@(info?.CantidadDisponible ?? 99)"
                                        @bind="linea.Cantidad" />
                             </td>
@@ -87,7 +88,7 @@
                 </tbody>
             </table>
 
-            <p class="fs-5 fw-bold">Total: @compraState.PrecioTotal.ToString("0.00") €</p>
+            <p class="fs-5 fw-bold" id="TotalPrice">Total: @compraState.PrecioTotal.ToString("0.00") €</p>
 
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-outline-secondary" id="ModifyAccesorios"
@@ -104,18 +105,18 @@
 
 @if (dialogIsOpen)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+    <div class="modal fade show d-block" id="DialogConfirmacion" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Confirmar compra</h5>
                     <button type="button" class="btn-close" @onclick="CerrarDialog"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body" id="ModalBody">
                     <p>¿Deseas confirmar la compra de @compra.LineasCompra.Sum(l => l.Cantidad) accesorio(s) por un total de <strong>@compraState.PrecioTotal.ToString("0.00") €</strong>?</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="CerrarDialog">Cancelar</button>
+                    <button type="button" class="btn btn-secondary" id="Button_DialogCancel" @onclick="CerrarDialog">Cancelar</button>
                     <button type="button" class="btn btn-primary" id="Button_DialogOK"
                             disabled="@isSubmitting" @onclick="ConfirmarCompra">
                         @(isSubmitting ? "Procesando..." : "Guardar compra")
@@ -148,6 +149,14 @@
     private void OpenDialog()
     {
         messageError = "";
+        if (string.IsNullOrWhiteSpace(compra.NombreCliente) ||
+            string.IsNullOrWhiteSpace(compra.ApellidosCliente) ||
+            string.IsNullOrWhiteSpace(compra.DireccionEnvio) ||
+            string.IsNullOrWhiteSpace(compra.NumeroTelefono))
+        {
+            messageError = "Todos los campos obligatorios deben estar rellenos.";
+            return;
+        }
         dialogIsOpen = true;
     }
 
