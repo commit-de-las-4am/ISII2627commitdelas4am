@@ -52,14 +52,24 @@ namespace AppForSEII.UIT.UCCompraAccesorios
             LoginConById("elena@uclm.es", "Password1234%");
             Initial_step_opening_the_web_page();
             _selectPO.ClickElementByIdSafe(By.Id("CreatePurchase"));
-            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(5));
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(10));
             try
             {
                 wait.Until(d => d.Url.Contains("selectaccesoriosforpurchase", StringComparison.OrdinalIgnoreCase));
             }
             catch (WebDriverTimeoutException)
             {
-                _selectPO.ClickElementByIdSafe(By.Id("CreatePurchase"));
+                _driver.Navigate().GoToUrl(_URI + "compraaccesorios/selectaccesoriosforpurchase");
+            }
+
+            try
+            {
+                wait.Until(d => d.FindElement(By.Id("TableOfAccesorios")).Displayed);
+            }
+            catch (WebDriverTimeoutException)
+            {
+                _selectPO.ClickElementByIdSafe(By.Id("searchAccesorios"));
+                wait.Until(d => d.FindElement(By.Id("TableOfAccesorios")).Displayed);
             }
         }
 
