@@ -9,15 +9,13 @@
 <PageTitle>Comprar Accesorios</PageTitle>
 
 <div class="container">
-    @* 1. Cabecera *@
     <h3>Seleccionar Accesorios para Comprar</h3>
 
     @if (!string.IsNullOrEmpty(errors))
     {
-        <div class="alert alert-danger" role="alert">@errors</div>
+        <div class="alert alert-danger" role="alert" id="ErrorsShown">@errors</div>
     }
 
-    @* 2. Filtros *@
     <div class="row mb-3 g-2">
         <div class="col-md-5">
             <input type="text" class="form-control" id="inputNombre"
@@ -35,7 +33,6 @@
         </div>
     </div>
 
-    @* 3. Resultados (izq) y Carrito (der) *@
     <div class="row">
         <div class="col-md-8">
             @if (accesorios == null)
@@ -44,7 +41,7 @@
             }
             else if (!accesorios.Any())
             {
-                <div class="alert alert-warning">No hay accesorios disponibles con esos filtros.</div>
+                <div class="alert alert-warning" id="NoAccesoriosMessage">No hay accesorios disponibles con esos filtros.</div>
             }
             else
             {
@@ -68,7 +65,7 @@
                                 <td>@acc.CantidadDisponible</td>
                                 <td>
                                     <button class="btn btn-outline-primary btn-sm"
-                                            id="accesorioToBuy_@acc.Id"
+                                            id="accesorioToBuy_@acc.Nombre"
                                             disabled="@(acc.CantidadDisponible <= 0)"
                                             @onclick="() => AddAccesorio(acc)">
                                         Añadir
@@ -88,7 +85,7 @@
 
                     @if (!compra.LineasCompra.Any())
                     {
-                        <p class="text-muted">El carrito está vacío.</p>
+                        <p class="text-muted" id="EmptyCartMessage">El carrito está vacío.</p>
                     }
                     else
                     {
@@ -102,7 +99,7 @@
                                         <small>@linea.Cantidad x @((info?.Precio ?? 0).ToString("0.00")) €</small>
                                     </div>
                                     <button class="btn btn-outline-danger btn-sm"
-                                            id="removeAccesorio_@linea.AccesorioId"
+                                            id="removeAccesorio_@(info?.Nombre)"
                                             @onclick="() => RemoveLinea(linea)">
                                         Quitar
                                     </button>
@@ -110,10 +107,9 @@
                             }
                         </ul>
 
-                        <p class="fw-bold">Total: @compraState.PrecioTotal.ToString("0.00") €</p>
+                        <p class="fw-bold" id="TotalCartPrice">Total: @compraState.PrecioTotal.ToString("0.00") €</p>
                     }
 
-                    @* 4. Acción principal *@
                     <button class="btn btn-primary w-100" id="proceedToPurchase"
                             disabled="@(!compra.LineasCompra.Any())"
                             @onclick="ProceedToPurchase">
