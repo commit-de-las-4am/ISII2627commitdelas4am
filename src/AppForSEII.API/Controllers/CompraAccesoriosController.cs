@@ -1,5 +1,4 @@
 using AppForSEII.API.Data;
-using AppForSEII.API.DTOs;
 using AppForSEII.API.DTOs.AccesorioDTOs;
 using AppForSEII.API.Models;
 using Microsoft.AspNetCore.Mvc;

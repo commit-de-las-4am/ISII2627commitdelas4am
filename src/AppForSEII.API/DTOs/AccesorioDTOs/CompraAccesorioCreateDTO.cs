@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using AppForSEII.API.Models;
 
-namespace AppForSEII.API.DTOs
+namespace AppForSEII.API.DTOs.AccesorioDTOs
 {
     public class CompraAccesorioCreateDTO
     {
