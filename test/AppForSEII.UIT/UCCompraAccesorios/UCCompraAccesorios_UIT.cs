@@ -11,10 +11,12 @@ namespace AppForSEII.UIT.UCCompraAccesorios
         private DetailCompraAccesorios_PO _detailPO;
 
         private const string accesorioNombre1 = "Bobina PLA Rojo";
+        private const string accesorioCategoria1 = "Repuestos";
         private const string accesorioCompatibilidad1 = "Cualquier impresora FDM";
         private const decimal accesorioPrecio1 = 19.99m;
 
         private const string accesorioNombre2 = "Boquilla Latón 0.4mm";
+        private const string accesorioCategoria2 = "Boquillas";
         private const string accesorioCompatibilidad2 = "Creality Ender 3";
         private const decimal accesorioPrecio2 = 4.50m;
 
@@ -25,8 +27,29 @@ namespace AppForSEII.UIT.UCCompraAccesorios
             _detailPO = new DetailCompraAccesorios_PO(_driver, _output);
         }
 
+        private void LoginConById(string email, string password)
+        {
+            _driver.Navigate().GoToUrl(_URI + "Account/Login");
+            By inputEmail = By.Id("Input.Email");
+            By inputPassword = By.Id("Input.Password");
+            By btnLogin = By.Id("LoginSubmit");
+
+            _selectPO.WaitForBeingClickable(inputEmail);
+            _driver.FindElement(inputEmail).Clear();
+            _driver.FindElement(inputEmail).SendKeys(email);
+
+            _driver.FindElement(inputPassword).Clear();
+            _driver.FindElement(inputPassword).SendKeys(password);
+
+            _selectPO.ClickElementByIdSafe(btnLogin);
+
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(10));
+            wait.Until(d => !d.Url.Contains("Account/Login", StringComparison.OrdinalIgnoreCase));
+        }
+
         private void Precondition_NavegarAComprarAccesorios()
         {
+            LoginConById("elena@uclm.es", "Password1234%");
             Initial_step_opening_the_web_page();
             _selectPO.ClickElementByIdSafe(By.Id("CreatePurchase"));
             var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(5));
@@ -77,20 +100,21 @@ namespace AppForSEII.UIT.UCCompraAccesorios
         }
 
         [Theory]
-        [InlineData("Bobina", "", accesorioNombre1, accesorioCompatibilidad1, 19.99)]
-        [InlineData("", "Ender 3", accesorioNombre2, accesorioCompatibilidad2, 4.50)]
+        [InlineData("Bobina", "", "", accesorioNombre1, accesorioCategoria1, accesorioCompatibilidad1, 19.99)]
+        [InlineData("", "Boquillas", "", accesorioNombre2, accesorioCategoria2, accesorioCompatibilidad2, 4.50)]
+        [InlineData("", "", "Ender 3", accesorioNombre2, accesorioCategoria2, accesorioCompatibilidad2, 4.50)]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC1_CP2_FlujoAlternativo_FiltrarAccesoriosConResultados(
-            string filtroNombre, string filtroCompatibilidad,
-            string expectedNombre, string expectedCompatibilidad, decimal expectedPrecio)
+            string filtroNombre, string filtroCategoria, string filtroCompatibilidad,
+            string expectedNombre, string expectedCategoria, string expectedCompatibilidad, decimal expectedPrecio)
         {
             Precondition_NavegarAComprarAccesorios();
             var expectedRows = new List<string[]>
             {
-                new string[] { expectedNombre, expectedCompatibilidad, $"{expectedPrecio:0.00} €" }
+                new string[] { expectedNombre, expectedCategoria, expectedCompatibilidad, $"{expectedPrecio:0.00} €" }
             };
 
-            _selectPO.SearchAccesorios(filtroNombre, filtroCompatibilidad);
+            _selectPO.SearchAccesorios(filtroNombre, filtroCategoria, filtroCompatibilidad);
 
             Assert.True(_selectPO.CheckListOfAccesorios(expectedRows));
         }
@@ -101,7 +125,7 @@ namespace AppForSEII.UIT.UCCompraAccesorios
         {
             Precondition_NavegarAComprarAccesorios();
 
-            _selectPO.SearchAccesorios("AccesorioInexistenteXYZ", "");
+            _selectPO.SearchAccesorios("AccesorioInexistenteXYZ", "", "");
 
             Assert.True(_selectPO.CheckNoAccesoriosMessage("No hay accesorios disponibles con esos filtros."));
         }

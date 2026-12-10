@@ -1,5 +1,6 @@
 using AppForSEII.API.Data;
 using AppForSEII.API.DTOs.AccesorioDTOs;
+using AppForSEII.API.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,13 +20,17 @@ namespace AppForSEII.API.Controllers
         [HttpGet]
         [Route("GetAccesoriosParaComprar")]
         [ProducesResponseType(typeof(IList<AccesorioParaComprarDTO>), StatusCodes.Status200OK)]
-        public async Task<ActionResult> GetAccesoriosParaComprar()
+        public async Task<ActionResult> GetAccesoriosParaComprar(string? nombre, CategoriaAccesorio? categoria)
         {
             var accesorios = await _context.Accesorios
-                .Where(a => a.CantidadDisponible > 0)
+                .Where(a => a.CantidadDisponible > 0
+                            && (nombre == null || a.Nombre.Contains(nombre))
+                            && (categoria == null || a.Categoria == categoria))
+                .OrderBy(a => a.Nombre)
                 .Select(a => new AccesorioParaComprarDTO(
                     a.Id,
                     a.Nombre,
+                    a.Categoria,
                     a.Compatibilidad,
                     a.Precio,
                     a.CantidadDisponible

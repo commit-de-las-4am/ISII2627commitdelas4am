@@ -7,6 +7,7 @@ namespace AppForSEII.UIT.UCCompraAccesorios
     public class SelectAccesoriosForPurchase_PO : PageObject
     {
         private By _inputNombre = By.Id("inputNombre");
+        private By _selectCategoria = By.Id("selectCategoria");
         private By _inputCompatibilidad = By.Id("inputCompatibilidad");
         private By _buttonSearch = By.Id("searchAccesorios");
         private By _tableOfAccesorios = By.Id("TableOfAccesorios");
@@ -37,11 +38,21 @@ namespace AppForSEII.UIT.UCCompraAccesorios
             });
         }
 
-        public void SearchAccesorios(string nombre, string compatibilidad)
+        public void SearchAccesorios(string nombre, string categoria, string compatibilidad)
         {
             WaitForBeingClickable(_inputNombre);
             _driver.FindElement(_inputNombre).Clear();
             _driver.FindElement(_inputNombre).SendKeys(nombre);
+
+            SelectElement select = new SelectElement(_driver.FindElement(_selectCategoria));
+            if (string.IsNullOrEmpty(categoria))
+            {
+                select.SelectByValue("");
+            }
+            else
+            {
+                select.SelectByValue(categoria);
+            }
 
             _driver.FindElement(_inputCompatibilidad).Clear();
             _driver.FindElement(_inputCompatibilidad).SendKeys(compatibilidad);
@@ -51,7 +62,16 @@ namespace AppForSEII.UIT.UCCompraAccesorios
 
         public bool CheckListOfAccesorios(List<string[]> expectedAccesorios)
         {
-            return CheckBodyTable(expectedAccesorios, _tableOfAccesorios);
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(5));
+            wait.IgnoreExceptionTypes(typeof(NoSuchElementException), typeof(StaleElementReferenceException));
+            try
+            {
+                return wait.Until(d => CheckBodyTable(expectedAccesorios, _tableOfAccesorios));
+            }
+            catch (WebDriverTimeoutException)
+            {
+                return CheckBodyTable(expectedAccesorios, _tableOfAccesorios);
+            }
         }
 
         public bool CheckNoAccesoriosMessage(string expectedMessage)

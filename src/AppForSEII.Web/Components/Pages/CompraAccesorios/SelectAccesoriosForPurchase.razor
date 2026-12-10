@@ -1,4 +1,6 @@
 @page "/compraaccesorios/selectaccesoriosforpurchase"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
 @rendermode InteractiveServer
 
 @using AppForSEII.Web.API
@@ -17,11 +19,20 @@
     }
 
     <div class="row mb-3 g-2">
-        <div class="col-md-5">
+        <div class="col-md-4">
             <input type="text" class="form-control" id="inputNombre"
                    placeholder="Filtrar por nombre..." @bind="filtroNombre" />
         </div>
-        <div class="col-md-5">
+        <div class="col-md-3">
+            <select class="form-select" id="selectCategoria" @bind="filtroCategoria">
+                <option value="">Todas las categorías</option>
+                @foreach (var cat in Enum.GetValues<CategoriaAccesorio>())
+                {
+                    <option value="@cat.ToString()">@cat.ToString()</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
             <input type="text" class="form-control" id="inputCompatibilidad"
                    placeholder="Filtrar por compatibilidad..." @bind="filtroCompatibilidad" />
         </div>
@@ -49,6 +60,7 @@
                     <thead>
                         <tr>
                             <th>Nombre</th>
+                            <th>Categoría</th>
                             <th>Compatibilidad</th>
                             <th>Precio</th>
                             <th>Stock</th>
@@ -60,6 +72,7 @@
                         {
                             <tr>
                                 <td>@acc.Nombre</td>
+                                <td>@acc.Categoria</td>
                                 <td>@acc.Compatibilidad</td>
                                 <td>@acc.Precio.ToString("0.00") €</td>
                                 <td>@acc.CantidadDisponible</td>
@@ -122,10 +135,10 @@
 </div>
 
 @code {
-    private ICollection<AccesorioParaComprarDTO>? todosAccesorios;
     private ICollection<AccesorioParaComprarDTO>? accesorios;
 
     private string? filtroNombre;
+    private string? filtroCategoria;
     private string? filtroCompatibilidad;
     private string errors = "";
 
@@ -133,42 +146,37 @@
 
     protected override async Task OnInitializedAsync()
     {
-        await CargarAccesorios();
+        await SearchAccesorios();
     }
 
-    private async Task CargarAccesorios()
+    private async Task SearchAccesorios()
     {
         try
         {
-            todosAccesorios = await apiservice.GetAccesoriosParaComprarAsync();
+            CategoriaAccesorio? categoriaParam = Enum.TryParse<CategoriaAccesorio>(filtroCategoria, out var parsed)
+                ? parsed
+                : null;
+
+            string? nombreParam = string.IsNullOrWhiteSpace(filtroNombre) ? null : filtroNombre;
+
+            var resultado = await apiservice.GetAccesoriosParaComprarAsync(nombreParam!, categoriaParam);
             errors = "";
-            SearchAccesorios();
+
+            accesorios = resultado
+                .Where(a => string.IsNullOrWhiteSpace(filtroCompatibilidad) ||
+                            (a.Compatibilidad?.Contains(filtroCompatibilidad, StringComparison.OrdinalIgnoreCase) ?? false))
+                .ToList();
         }
         catch (ApiException ex)
         {
             errors = $"Error al cargar los accesorios desde la API ({ex.StatusCode}).";
-            todosAccesorios = new List<AccesorioParaComprarDTO>();
             accesorios = new List<AccesorioParaComprarDTO>();
         }
         catch (Exception ex)
         {
             errors = $"No se pudo conectar con la API: {ex.Message}";
-            todosAccesorios = new List<AccesorioParaComprarDTO>();
             accesorios = new List<AccesorioParaComprarDTO>();
         }
-    }
-
-    private void SearchAccesorios()
-    {
-        if (todosAccesorios == null) return;
-
-        accesorios = todosAccesorios
-            .Where(a =>
-                (string.IsNullOrWhiteSpace(filtroNombre) ||
-                    (a.Nombre?.Contains(filtroNombre, StringComparison.OrdinalIgnoreCase) ?? false)) &&
-                (string.IsNullOrWhiteSpace(filtroCompatibilidad) ||
-                    (a.Compatibilidad?.Contains(filtroCompatibilidad, StringComparison.OrdinalIgnoreCase) ?? false)))
-            .ToList();
     }
 
     private void AddAccesorio(AccesorioParaComprarDTO accesorio)

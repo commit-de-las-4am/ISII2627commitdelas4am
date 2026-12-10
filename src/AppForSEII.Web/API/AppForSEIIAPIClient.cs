@@ -29,12 +29,12 @@ namespace AppForSEII.Web.API
     {
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<AccesorioParaComprarDTO>> GetAccesoriosParaComprarAsync();
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<AccesorioParaComprarDTO>> GetAccesoriosParaComprarAsync(string nombre, CategoriaAccesorio? categoria);
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<AccesorioParaComprarDTO>> GetAccesoriosParaComprarAsync(System.Threading.CancellationToken cancellationToken);
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<AccesorioParaComprarDTO>> GetAccesoriosParaComprarAsync(string nombre, CategoriaAccesorio? categoria, System.Threading.CancellationToken cancellationToken);
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -178,15 +178,15 @@ namespace AppForSEII.Web.API
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<System.Collections.Generic.ICollection<AccesorioParaComprarDTO>> GetAccesoriosParaComprarAsync()
+        public virtual System.Threading.Tasks.Task<System.Collections.Generic.ICollection<AccesorioParaComprarDTO>> GetAccesoriosParaComprarAsync(string nombre, CategoriaAccesorio? categoria)
         {
-            return GetAccesoriosParaComprarAsync(System.Threading.CancellationToken.None);
+            return GetAccesoriosParaComprarAsync(nombre, categoria, System.Threading.CancellationToken.None);
         }
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.ICollection<AccesorioParaComprarDTO>> GetAccesoriosParaComprarAsync(System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.ICollection<AccesorioParaComprarDTO>> GetAccesoriosParaComprarAsync(string nombre, CategoriaAccesorio? categoria, System.Threading.CancellationToken cancellationToken)
         {
             var client_ = _httpClient;
             var disposeClient_ = false;
@@ -201,6 +201,16 @@ namespace AppForSEII.Web.API
                     if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
                     // Operation Path: "api/Accesorios/GetAccesoriosParaComprar"
                     urlBuilder_.Append("api/Accesorios/GetAccesoriosParaComprar");
+                    urlBuilder_.Append('?');
+                    if (nombre != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("nombre")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(nombre, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    if (categoria != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("categoria")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(categoria, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
 
                     PrepareRequest(client_, request_, urlBuilder_);
 
@@ -1352,6 +1362,10 @@ namespace AppForSEII.Web.API
         [Newtonsoft.Json.JsonProperty("nombre", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public string Nombre { get; set; }
 
+        [Newtonsoft.Json.JsonProperty("categoria", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        [Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
+        public CategoriaAccesorio Categoria { get; set; }
+
         [Newtonsoft.Json.JsonProperty("compatibilidad", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public string Compatibilidad { get; set; }
 
@@ -1389,6 +1403,27 @@ namespace AppForSEII.Web.API
 
         [Newtonsoft.Json.JsonProperty("phoneNumber", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public string PhoneNumber { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum CategoriaAccesorio
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Boquillas")]
+        Boquillas = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"BasesImpresion")]
+        BasesImpresion = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Herramientas")]
+        Herramientas = 2,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"KitsLimpieza")]
+        KitsLimpieza = 3,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"Repuestos")]
+        Repuestos = 4,
 
     }
 
