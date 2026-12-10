@@ -104,7 +104,7 @@ namespace AppForSEII.UT.Modelo3DControllerTest
 
             var notFoundResult = Assert.IsType<NotFoundObjectResult>(result);
 
-            int expectedStatusCode = (int)HttpStatusCode.BadRequest;
+            int expectedStatusCode = (int)HttpStatusCode.NotFound;
             var expectedMessage = "No existen modelos 3D disponibles con los criterios seleccionados.";
 
             Assert.Equal(expectedStatusCode, notFoundResult.StatusCode);
@@ -122,7 +122,7 @@ namespace AppForSEII.UT.Modelo3DControllerTest
 
             var notFoundResult = Assert.IsType<NotFoundObjectResult>(result);
 
-            int expectedStatusCode = (int)HttpStatusCode.BadRequest;
+            int expectedStatusCode = (int)HttpStatusCode.NotFound;
             var expectedMessage = "No existen modelos 3D disponibles con los criterios seleccionados.";
 
             Assert.Equal(expectedStatusCode, notFoundResult.StatusCode);
