@@ -87,6 +87,35 @@ namespace AppForSEII.API.Data {
                 );
             }
 
+            if (!context.Impresoras3D.Any()) {
+                context.Impresoras3D.AddRange(
+                    new Impresora3D(
+                        "Creality Ender 3",
+                        "V2",
+                        TipoImpresora.Filamento,
+                        "Impresora FDM para filamento PLA/PETG",
+                        0.20m,
+                        10.00m
+                    ),
+                    new Impresora3D(
+                        "Anycubic Photon Mono",
+                        "4K",
+                        TipoImpresora.Resina,
+                        "Impresora MSLA de alta resolución en resina",
+                        0.50m,
+                        15.00m
+                    ),
+                    new Impresora3D(
+                        "Formlabs Form 3",
+                        "Plus",
+                        TipoImpresora.Polimero,
+                        "Impresora industrial de polímero avanzado",
+                        0.25m,
+                        30.00m
+                    )
+                );
+            }
+
             context.SaveChanges();
         }
     }
