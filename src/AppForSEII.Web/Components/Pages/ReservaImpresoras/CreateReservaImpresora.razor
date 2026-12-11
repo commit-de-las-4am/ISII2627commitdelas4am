@@ -1,0 +1,221 @@
+@page "/reservaimpresoras/createreserva"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using AppForSEII.Web.API
+@inject IAppForSEIIAPIClient apiservice
+@inject ReservaImpresorasStateContainer reservaState
+@inject NavigationManager navigation
+
+<PageTitle>Finalizar Reserva de Impresoras 3D</PageTitle>
+
+<div class="container">
+    <h3>Finalizar Reserva de Impresoras 3D</h3>
+
+    @if (!string.IsNullOrEmpty(messageError))
+    {
+        <div class="alert alert-danger" role="alert" id="ErrorsShown">@messageError</div>
+    }
+
+    @if (!reserva.LineasReserva.Any())
+    {
+        <div class="alert alert-warning" id="NoImpresorasSelected">
+            No has seleccionado ninguna impresora 3D todavía.
+        </div>
+        <button type="button" class="btn btn-secondary" id="VolverSeleccion" @onclick="VolverASeleccion">
+            Volver a seleccionar impresoras
+        </button>
+    }
+    else
+    {
+        <EditForm Model="reserva" OnValidSubmit="OpenDialog">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" id="ValidationSummary" />
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label for="NombreCliente" class="form-label">Nombre</label>
+                    <InputText id="NombreCliente" class="form-control" @bind-Value="reserva.NombreCliente" />
+                </div>
+                <div class="col-md-6">
+                    <label for="ApellidosCliente" class="form-label">Apellidos</label>
+                    <InputText id="ApellidosCliente" class="form-control" @bind-Value="reserva.ApellidosCliente" />
+                </div>
+                <div class="col-md-6">
+                    <label for="DireccionFacturacion" class="form-label">Dirección de facturación</label>
+                    <InputText id="DireccionFacturacion" class="form-control" @bind-Value="reserva.DireccionFacturacion" />
+                </div>
+                <div class="col-md-3">
+                    <label for="NumeroTelefono" class="form-label">Teléfono</label>
+                    <InputText id="NumeroTelefono" class="form-control" @bind-Value="reserva.NumeroTelefono" />
+                </div>
+                <div class="col-md-3">
+                    <label for="MetodoPago" class="form-label">Método de pago</label>
+                    <InputSelect id="MetodoPago" class="form-select" @bind-Value="reserva.MetodoPago">
+                        <option value="@MetodoPago.TarjetaCredito">Tarjeta de Crédito</option>
+                        <option value="@MetodoPago.PayPal">PayPal</option>
+                        <option value="@MetodoPago.Bizum">Bizum</option>
+                    </InputSelect>
+                </div>
+            </div>
+
+            <h4>Resumen de impresoras seleccionadas</h4>
+            <table class="table table-striped" id="TableOfReservaItems">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Modelo</th>
+                        <th>Tipo</th>
+                        <th>Descripción</th>
+                        <th>Precio kWh</th>
+                        <th>Precio reserva</th>
+                        <th>Tiempo de reserva</th>
+                        <th>Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var linea in reserva.LineasReserva)
+                    {
+                        var info = reservaState.GetImpresoraInfo(linea.ImpresoraId);
+                        <tr>
+                            <td>@(info?.Nombre ?? $"Impresora #{linea.ImpresoraId}")</td>
+                            <td>@(info?.Modelo ?? "-")</td>
+                            <td>@(info?.Tipo.ToString() ?? "-")</td>
+                            <td>@(info?.Descripcion ?? "-")</td>
+                            <td>@((info?.PrecioKilovatioHora ?? 0).ToString("0.00")) €</td>
+                            <td>@((info?.PrecioReserva ?? 0).ToString("0.00")) €</td>
+                            <td>
+                                <select id="TiempoReserva_@linea.ImpresoraId"
+                                        class="form-select form-select-sm"
+                                        @bind="linea.TiempoReserva">
+                                    @foreach (var tiempo in Enum.GetValues<TiempoReserva>().Where(t => t != TiempoReserva.NoDefinido))
+                                    {
+                                        <option value="@tiempo">@ReservaImpresorasStateContainer.GetTiempoReservaLabel(tiempo)</option>
+                                    }
+                                </select>
+                            </td>
+                            <td>@reservaState.GetSubtotal(linea).ToString("0.00") €</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <p class="fs-5 fw-bold" id="TotalPrice">Total: @reservaState.PrecioTotal.ToString("0.00") €</p>
+
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary" id="ModifyImpresoras"
+                        @onclick="VolverASeleccion">
+                    Modificar impresoras
+                </button>
+                <button type="submit" class="btn btn-primary" id="Submit">
+                    Confirmar reserva
+                </button>
+            </div>
+        </EditForm>
+    }
+</div>
+
+@if (dialogIsOpen)
+{
+    <div class="modal fade show d-block" id="DialogConfirmacion" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirmar reserva</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarDialog"></button>
+                </div>
+                <div class="modal-body" id="ModalBody">
+                    <p>¿Deseas confirmar la reserva de @reserva.LineasReserva.Count impresora(s) por un total de <strong>@reservaState.PrecioTotal.ToString("0.00") €</strong>?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="Button_DialogCancel" @onclick="CerrarDialog">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="Button_DialogOK"
+                            disabled="@isSubmitting" @onclick="ConfirmarReserva">
+                        @(isSubmitting ? "Procesando..." : "Guardar reserva")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private ReservaImpresoraCreateDTO reserva => reservaState.Reserva;
+    private bool dialogIsOpen = false;
+    private bool isSubmitting = false;
+    private string messageError = "";
+
+    protected override void OnInitialized()
+    {
+        if (reserva.MetodoPago == MetodoPago.NoDefinido)
+        {
+            reserva.MetodoPago = MetodoPago.TarjetaCredito;
+        }
+    }
+
+    private void VolverASeleccion()
+    {
+        navigation.NavigateTo("/reservaimpresoras/selectimpresorasforreserva");
+    }
+
+    private void OpenDialog()
+    {
+        messageError = "";
+        if (string.IsNullOrWhiteSpace(reserva.NombreCliente) ||
+            string.IsNullOrWhiteSpace(reserva.ApellidosCliente) ||
+            string.IsNullOrWhiteSpace(reserva.DireccionFacturacion) ||
+            string.IsNullOrWhiteSpace(reserva.NumeroTelefono))
+        {
+            messageError = "Todos los campos obligatorios deben estar rellenos.";
+            return;
+        }
+
+        if (reserva.MetodoPago == MetodoPago.NoDefinido)
+        {
+            messageError = "Debes seleccionar un método de pago válido.";
+            return;
+        }
+
+        if (reserva.LineasReserva.Any(l => l.TiempoReserva == TiempoReserva.NoDefinido))
+        {
+            messageError = "Debes seleccionar un tiempo de reserva válido para cada impresora.";
+            return;
+        }
+
+        dialogIsOpen = true;
+    }
+
+    private void CerrarDialog()
+    {
+        dialogIsOpen = false;
+    }
+
+    private async Task ConfirmarReserva()
+    {
+        isSubmitting = true;
+        messageError = "";
+
+        try
+        {
+            var reservaCreada = await apiservice.PostReservaImpresoraAsync(reserva);
+            reservaState.ReservaProcessed();
+            dialogIsOpen = false;
+            navigation.NavigateTo($"/reservaimpresoras/detailreserva/?ReservaID={reservaCreada.Id}");
+        }
+        catch (ApiException ex)
+        {
+            dialogIsOpen = false;
+            messageError = $"Error al procesar la reserva ({ex.StatusCode}): {ex.Response}";
+        }
+        catch (Exception ex)
+        {
+            dialogIsOpen = false;
+            messageError = $"Error inesperado al guardar la reserva: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}
