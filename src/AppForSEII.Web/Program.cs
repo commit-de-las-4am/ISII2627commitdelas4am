@@ -79,6 +79,7 @@ string? URI2API = builder.Configuration.GetValue(typeof(string), "AppForSEIIAPIC
 builder.Services.AddScoped<AppForSEIIAPIClient>(sp =>new AppForSEIIAPIClient(URI2API, new HttpClient()));
 builder.Services.AddScoped<IAppForSEIIAPIClient>(sp => sp.GetRequiredService<AppForSEIIAPIClient>());
 builder.Services.AddScoped<CompraAccesoriosStateContainer>();
+builder.Services.AddScoped<ReservaImpresorasStateContainer>();
 
 var app = builder.Build();
 
