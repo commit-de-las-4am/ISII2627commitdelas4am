@@ -1,0 +1,154 @@
+@page "/reservaimpresoras/detailreserva"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using AppForSEII.Web.API
+@inject IAppForSEIIAPIClient apiservice
+@inject NavigationManager navigation
+
+<PageTitle>Detalle de la Reserva de Impresoras 3D</PageTitle>
+
+<div class="container">
+    <h3>Detalle de la Reserva de Impresoras 3D</h3>
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger" role="alert" id="ErrorsShown">@error</div>
+    }
+    else if (reserva == null)
+    {
+        <p><em>Cargando detalles de la reserva...</em></p>
+    }
+    else
+    {
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title" id="ReservaId">Reserva #@reserva.Id</h5>
+                <p class="mb-1">
+                    <strong>Cliente:</strong>
+                    <span id="NombreApellidos">@reserva.NombreCliente @reserva.ApellidosCliente</span>
+                </p>
+                <p class="mb-1">
+                    <strong>Dirección de facturación:</strong>
+                    <span id="DireccionFacturacion">@reserva.DireccionFacturacion</span>
+                </p>
+                <p class="mb-1">
+                    <strong>Teléfono:</strong>
+                    <span id="NumeroTelefono">@reserva.NumeroTelefono</span>
+                </p>
+                <p class="mb-1">
+                    <strong>Método de pago:</strong>
+                    <span id="MetodoPago">@FormatMetodoPago(reserva.MetodoPago)</span>
+                </p>
+                <p class="mb-1">
+                    <strong>Fecha de reserva:</strong>
+                    <span id="FechaReserva">@reserva.FechaReserva.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                </p>
+                <p class="mb-0">
+                    <strong>Precio total:</strong>
+                    <span id="PrecioTotal">@reserva.PrecioTotal.ToString("0.00") €</span>
+                </p>
+            </div>
+        </div>
+
+        <h4>Impresoras 3D reservadas</h4>
+        <table class="table table-striped" id="ReservedImpresoras">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Modelo</th>
+                    <th>Tipo</th>
+                    <th>Descripción</th>
+                    <th>Tiempo de reserva</th>
+                    <th>Precio kWh</th>
+                    <th>Precio reserva</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (reserva.LineasReserva != null)
+                {
+                    @foreach (var item in reserva.LineasReserva)
+                    {
+                        <tr id="ImpresoraData_@item.NombreImpresora">
+                            <td>@item.NombreImpresora</td>
+                            <td>@item.Modelo</td>
+                            <td>@item.Tipo</td>
+                            <td>@item.Descripcion</td>
+                            <td>@FormatTiempoReserva(item.TiempoReserva)</td>
+                            <td>@item.PrecioKilovatioHora.ToString("0.00") €</td>
+                            <td>@item.PrecioReserva.ToString("0.00") €</td>
+                            <td>@item.PrecioSubtotal.ToString("0.00") €</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th scope="row" colspan="7" class="text-end">Precio total</th>
+                    <td id="TotalPrice">@reserva.PrecioTotal.ToString("0.00") €</td>
+                </tr>
+            </tfoot>
+        </table>
+    }
+
+    <button type="button" class="btn btn-primary mt-2" id="NuevaReserva" @onclick="NuevaReserva">
+        Realizar otra reserva
+    </button>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    public int ReservaID { get; set; }
+
+    private ReservaImpresoraDetailDTO? reserva;
+    private string error = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (ReservaID <= 0)
+        {
+            error = "No se ha indicado un identificador de reserva válido.";
+            return;
+        }
+
+        try
+        {
+            reserva = await apiservice.GetReservaImpresoraAsync(ReservaID);
+        }
+        catch (ApiException ex)
+        {
+            error = $"No se pudo cargar el detalle de la reserva ({ex.StatusCode}).";
+        }
+        catch (Exception ex)
+        {
+            error = $"Error al conectar con la API: {ex.Message}";
+        }
+    }
+
+    private void NuevaReserva()
+    {
+        navigation.NavigateTo("/reservaimpresoras/selectimpresorasforreserva");
+    }
+
+    private static string FormatTiempoReserva(TiempoReserva tiempo) => tiempo switch
+    {
+        TiempoReserva.UnaHora => "1 hora",
+        TiempoReserva.DosHoras => "2 horas",
+        TiempoReserva.TresHoras => "3 horas",
+        TiempoReserva.CuatroHoras => "4 horas",
+        TiempoReserva.CincoHoras => "5 horas",
+        TiempoReserva.UnDia => "1 día",
+        TiempoReserva.DosDias => "2 días",
+        _ => "No definido"
+    };
+
+    private static string FormatMetodoPago(MetodoPago metodo) => metodo switch
+    {
+        MetodoPago.TarjetaCredito => "Tarjeta de Crédito",
+        MetodoPago.PayPal => "PayPal",
+        MetodoPago.Bizum => "Bizum",
+        _ => "No definido"
+    };
+}
