@@ -14,9 +14,11 @@ namespace AppForSEII.Tests.Controllers
     public class CompraAccesoriosControllerTests : AppForSEII4SqliteUT
     {
         [Fact]
+        [Trait("LevelTesting", "Unit Testing")]
         public async Task PostCompraAccesorio_ConDatosValidos_DevuelveCreated()
         {
             int expectedStatusCode = 201;
+            var fechaEsperada = DateTime.Now;
 
             var accesorio = new Accesorio(
                 1,
@@ -29,8 +31,6 @@ namespace AppForSEII.Tests.Controllers
 
             _context.Accesorios.Add(accesorio);
             await _context.SaveChangesAsync();
-
-            var controller = new CompraAccesoriosController(_context);
 
             var compraDTO = new CompraAccesorioCreateDTO
             {
@@ -45,25 +45,32 @@ namespace AppForSEII.Tests.Controllers
                 }
             };
 
+            var lineasEsperadas = new List<CompraAccesorioItemDTO>
+            {
+                new CompraAccesorioItemDTO("Pintura Acrílica", 2, 10m)
+            };
+
+            var compraEsperada = new CompraAccesorioDetailDTO(
+                1,
+                fechaEsperada,
+                20m,
+                "Calle Falsa 123",
+                lineasEsperadas
+            );
+
+            var controller = new CompraAccesoriosController(_context);
+
             var result = await controller.PostCompraAccesorio(compraDTO);
 
             var actionResult = Assert.IsType<CreatedAtActionResult>(result.Result);
             Assert.Equal(expectedStatusCode, actionResult.StatusCode);
 
             var compraObtenida = Assert.IsType<CompraAccesorioDetailDTO>(actionResult.Value);
-
-            var compraEsperada = new CompraAccesorioDetailDTO(
-                compraObtenida.Id,
-                compraObtenida.FechaCompra,
-                20m,
-                "Calle Falsa 123",
-                new List<CompraAccesorioItemDTO>()
-            );
-
             Assert.Equal(compraEsperada, compraObtenida);
         }
 
         [Fact]
+        [Trait("LevelTesting", "Unit Testing")]
         public async Task PostCompraAccesorio_AccesorioNoExiste_DevuelveNotFound()
         {
             int expectedStatusCode = 404;
@@ -85,6 +92,7 @@ namespace AppForSEII.Tests.Controllers
         }
 
         [Fact]
+        [Trait("LevelTesting", "Unit Testing")]
         public async Task PostCompraAccesorio_SinStockSuficiente_DevuelveBadRequest()
         {
             int expectedStatusCode = 400;
@@ -119,18 +127,25 @@ namespace AppForSEII.Tests.Controllers
         }
 
         [Fact]
+        [Trait("LevelTesting", "Unit Testing")]
         public async Task GetCompraAccesorio_NoExiste_DevuelveNotFound()
         {
+            int expectedStatusCode = 404;
             var controller = new CompraAccesoriosController(_context);
 
             var result = await controller.GetCompraAccesorio(999);
 
-            Assert.IsType<NotFoundResult>(result);
+            var notFoundResult = Assert.IsType<NotFoundResult>(result);
+            Assert.Equal(expectedStatusCode, notFoundResult.StatusCode);
         }
 
         [Fact]
+        [Trait("LevelTesting", "Unit Testing")]
         public async Task GetCompraAccesorio_ConDatosValidos_DevuelveOk()
         {
+            int expectedStatusCode = 200;
+            var fechaCompra = new DateTime(2026, 12, 12, 10, 0, 0);
+
             var accesorio = new Accesorio(
                 1,
                 "Pintura Acrílica",
@@ -142,8 +157,8 @@ namespace AppForSEII.Tests.Controllers
             _context.Accesorios.Add(accesorio);
 
             var compra = new CompraAccesorios(
-                0,
-                DateTime.Now,
+                1,
+                fechaCompra,
                 "Pepe",
                 "Fernandez",
                 "Calle Falsa 123",
@@ -151,17 +166,10 @@ namespace AppForSEII.Tests.Controllers
                 20m,
                 MetodoPago.TarjetaCredito
             );
-            compra.Lineas.Add(new LineaCompraAccesorio(0, 2, 10m, compra, accesorio));
+            compra.Lineas.Add(new LineaCompraAccesorio(1, 2, 10m, compra, accesorio));
 
             _context.ComprasAccesorios.Add(compra);
             await _context.SaveChangesAsync();
-
-            var controller = new CompraAccesoriosController(_context);
-
-            var result = await controller.GetCompraAccesorio(compra.Id);
-
-            var okResult = Assert.IsType<OkObjectResult>(result);
-            var compraObtenida = Assert.IsType<CompraAccesorioDetailDTO>(okResult.Value);
 
             var lineasEsperadas = new List<CompraAccesorioItemDTO>
             {
@@ -169,13 +177,22 @@ namespace AppForSEII.Tests.Controllers
             };
 
             var compraEsperada = new CompraAccesorioDetailDTO(
-                compraObtenida.Id,
-                compraObtenida.FechaCompra,
+                1,
+                fechaCompra,
                 20m,
                 "Calle Falsa 123",
                 lineasEsperadas
             );
+
+            var controller = new CompraAccesoriosController(_context);
+
+            var result = await controller.GetCompraAccesorio(1);
+
+            var okResult = Assert.IsType<OkObjectResult>(result);
+            Assert.Equal(expectedStatusCode, okResult.StatusCode);
+
+            var compraObtenida = Assert.IsType<CompraAccesorioDetailDTO>(okResult.Value);
             Assert.Equal(compraEsperada, compraObtenida);
-       }
+        }
     }
 }

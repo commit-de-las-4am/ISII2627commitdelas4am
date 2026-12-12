@@ -25,8 +25,11 @@ namespace AppForSEII.API.DTOs.AccesorioDTOs
         {
             return obj is CompraAccesorioDetailDTO dto &&
                    Id == dto.Id &&
+                   (FechaCompra - dto.FechaCompra).Duration() < TimeSpan.FromMinutes(1) &&
                    PrecioTotal == dto.PrecioTotal &&
                    DireccionEnvio == dto.DireccionEnvio &&
+                   LineasCompra != null &&
+                   dto.LineasCompra != null &&
                    LineasCompra.SequenceEqual(dto.LineasCompra);
         }
 

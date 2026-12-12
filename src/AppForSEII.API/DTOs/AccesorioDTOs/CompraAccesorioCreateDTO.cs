@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
 using AppForSEII.API.Models;
 
 namespace AppForSEII.API.DTOs.AccesorioDTOs
@@ -22,6 +25,22 @@ namespace AppForSEII.API.DTOs.AccesorioDTOs
 
         [Required]
         public List<LineaCompraAccesorioCreateDTO> LineasCompra { get; set; } = new List<LineaCompraAccesorioCreateDTO>();
+
+        public override bool Equals(object? obj)
+        {
+            return obj is CompraAccesorioCreateDTO dto &&
+                   NombreCliente == dto.NombreCliente &&
+                   ApellidosCliente == dto.ApellidosCliente &&
+                   DireccionEnvio == dto.DireccionEnvio &&
+                   NumeroTelefono == dto.NumeroTelefono &&
+                   MetodoPago == dto.MetodoPago &&
+                   LineasCompra != null &&
+                   dto.LineasCompra != null &&
+                   LineasCompra.SequenceEqual(dto.LineasCompra);
+        }
+
+        public override int GetHashCode() =>
+            HashCode.Combine(NombreCliente, ApellidosCliente, DireccionEnvio, NumeroTelefono, MetodoPago);
     }
 
     public class LineaCompraAccesorioCreateDTO
@@ -31,5 +50,14 @@ namespace AppForSEII.API.DTOs.AccesorioDTOs
 
         [Required]
         public int Cantidad { get; set; }
+
+        public override bool Equals(object? obj)
+        {
+            return obj is LineaCompraAccesorioCreateDTO dto &&
+                   AccesorioId == dto.AccesorioId &&
+                   Cantidad == dto.Cantidad;
+        }
+
+        public override int GetHashCode() => HashCode.Combine(AccesorioId, Cantidad);
     }
 }
