@@ -107,7 +107,11 @@ namespace AppForSEII.API.Controllers
                 nuevaCompra.FechaCompra,
                 nuevaCompra.PrecioTotal,
                 nuevaCompra.DireccionEnvio,
-                new List<CompraAccesorioItemDTO>()
+                nuevaCompra.Lineas.Select(l => new CompraAccesorioItemDTO(
+                    l.Accesorio.Nombre,
+                    l.Cantidad,
+                    l.PrecioUnitario
+                )).ToList()
             );
 
             return CreatedAtAction("GetCompraAccesorio", new { id = nuevaCompra.Id }, compraRetornoDTO);
