@@ -85,20 +85,34 @@ namespace AppForSEII.UIT.UCReservaImpresoras
             PressOkModalDialog();
         }
 
+        public void WaitForDialogOpen()
+        {
+            WaitForBeingVisible(_dialogConfirmacion);
+        }
+
         public void CancelDialog()
         {
             WaitForBeingVisible(_dialogConfirmacion);
             WaitForBeingClickable(_buttonDialogCancel);
             _driver.FindElement(_buttonDialogCancel).Click();
+
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(10));
+            wait.IgnoreExceptionTypes(typeof(NoSuchElementException), typeof(StaleElementReferenceException));
+            wait.Until(d => d.FindElements(_dialogConfirmacion).Count == 0);
         }
 
         public bool IsDialogOpen()
         {
             try
             {
-                return _driver.FindElement(_dialogConfirmacion).Displayed;
+                var modals = _driver.FindElements(_dialogConfirmacion);
+                return modals.Any(m => m.Displayed);
             }
             catch (NoSuchElementException)
+            {
+                return false;
+            }
+            catch (StaleElementReferenceException)
             {
                 return false;
             }

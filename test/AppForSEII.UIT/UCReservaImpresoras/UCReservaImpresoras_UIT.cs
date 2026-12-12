@@ -237,6 +237,7 @@ namespace AppForSEII.UIT.UCReservaImpresoras
 
             _createPO.FillReservaForm("Juan", "Perez", "Calle Mayor 10", "600123456", "Bizum");
             _createPO.PressSubmit();
+            _createPO.WaitForDialogOpen();
             Assert.True(_createPO.IsDialogOpen());
 
             _createPO.CancelDialog();
