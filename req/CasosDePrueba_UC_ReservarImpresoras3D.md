@@ -1,40 +1,33 @@
 # Documento de Casos de Prueba — UC Reservar Impresoras 3D
 
+*Ingeniería del Software II (Curso 2026–2027) | Grupo: commit-de-las-4am | Universidad de Castilla-La Mancha*
+
 ## 1. Identificación
-- **Proyecto:** AppForSEII (`commit-de-las-4am/ISII2627commitdelas4am`)
-- **Caso de Uso:** UC-Reservar Impresoras 3D (Épica `#70`)
-- **Historias de Usuario cubiertas:**
-  - `#92` — Como cliente quiero seleccionar impresoras 3D para reservarlas (`SelectImpresorasForReserva.razor`)
-  - `#95` — Como cliente quiero encargar la reserva de impresoras 3D para ser propietario (`CreateReservaImpresora.razor`)
-  - `#98` — Como cliente quiero ver los detalles de las reservas de Impresora3D (`DetailReservaImpresora.razor`)
-- **Tarea asociada:** `#157` — Desarrollo de las Pruebas Funcionales "Reservar Impresoras 3D" (rama `issue70`)
-- **Suite automatizada:** `test/AppForSEII.UIT/UCReservaImpresoras/UCReservaImpresoras_UIT.cs`
-- **Page Objects (todos con locators `By.Id`):**
-  - `SelectImpresorasForReserva_PO.cs`
-  - `CreateReservaImpresora_PO.cs`
-  - `DetailReservaImpresora_PO.cs`
+- **Caso de Uso:** Reservar Impresoras 3D (CU3)
+- **Pantallas cubiertas:** Seleccionar impresoras, Finalizar reserva y Detalle de reserva
+- **Pruebas automatizadas:** `UCReservaImpresoras_UIT` (Selenium WebDriver · patrón Page Object)
 
 ---
 
 ## 2. Precondiciones Generales
-1. La API (`AppForSEII.API`) y la aplicación Web Blazor (`AppForSEII.Web`) están en ejecución sobre LocalDB.
-2. El usuario `elena@uclm.es` (`Password1234%`) está registrado y se autentica en `/Account/Login`.
-3. La base de datos contiene las 3 impresoras iniciales cargadas por `SeedData.cs`:
-   - **Impresora 1:** `Creality Ender 3`, modelo `V2`, tipo `Filamento`, descripción `Impresora FDM para filamento PLA/PETG`, `0,20 €/kWh`, `10,00 €` reserva.
-   - **Impresora 2:** `Anycubic Photon Mono`, modelo `4K`, tipo `Resina`, descripción `Impresora MSLA de alta resolución en resina`, `0,50 €/kWh`, `15,00 €` reserva.
-   - **Impresora 3:** `Formlabs Form 3`, modelo `Plus`, tipo `Polimero`, descripción `Impresora industrial de polímero avanzado`, `0,25 €/kWh`, `30,00 €` reserva.
+1. **Servicios activos:** La API y la aplicación Web Blazor están en ejecución sobre LocalDB.
+2. **Autenticación:** Usuario `elena@uclm.es` (`Password1234%`) autenticado en `/Account/Login`.
+3. **Datos iniciales (`SeedData.cs`):** 3 impresoras 3D precargadas:
+   - `Creality Ender 3` (`V2`, `Filamento`) — `0,20 €/kWh` · `10,00 €` reserva.
+   - `Anycubic Photon Mono` (`4K`, `Resina`) — `0,50 €/kWh` · `15,00 €` reserva.
+   - `Formlabs Form 3` (`Plus`, `Polimero`) — `0,25 €/kWh` · `30,00 €` reserva.
 
 ---
 
 ## 3. Clases de Equivalencia y Flujos Cubiertos
 
-| Aspecto | Clases Válidas | Clases No Válidas |
+| Aspecto | Clases de Equivalencia Válidas | Clases de Equivalencia No Válidas |
 | :--- | :--- | :--- |
 | Filtro `Nombre` | Vacío (todas), coincidencia parcial (`"Ender"`, `"Formlabs"`) | Texto sin coincidencias (`"ImpresoraInexistenteXYZ"`) |
 | Filtro `TipoImpresora` | Todos (`""`), `Filamento`, `Resina`, `Polimero` | — |
-| Carrito de impresoras | ≥ 1 impresora seleccionada (1 hora por defecto) | 0 impresoras (botón deshabilitado) |
+| Carrito de impresoras | ≥ 1 impresora seleccionada (1 hora por defecto) | 0 impresoras (botón `proceedToReserve` deshabilitado) |
 | `TiempoReserva` | `UnaHora` (1h), `DosHoras` (2h), `TresHoras`, `CuatroHoras`, `CincoHoras`, `UnDia`, `DosDias` | `NoDefinido` (no seleccionable en desplegable) |
-| Datos del cliente (`Nombre`, `Apellidos`, `Dirección`, `Teléfono`) | Todos rellenos con texto no vacío | Alguno vacío (`""`) |
+| Datos del cliente (`Nombre`, `Apellidos`, `Dirección`, `Teléfono`) | Todos los campos obligatorios rellenos con texto no vacío | Algún campo obligatorio vacío (`""`) |
 | Confirmación modal | Confirmar (`Button_DialogOK`) | Cancelar (`Button_DialogCancel`) |
 
 ---
@@ -43,7 +36,7 @@
 
 | ID | Flujo | Precondición | Entradas / Pasos | Resultado Esperado | Método Selenium (`UCReservaImpresoras_UIT`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **UC3_CP1** | **Flujo Básico** — Reserva completa con cambio de tiempo | Usuario autenticado en `/reservaimpresoras/selectimpresorasforreserva` | 1. Añadir `Creality Ender 3`.<br>2. Pulsar `Reservar impresoras`.<br>3. Cambiar tiempo a `2 horas`.<br>4. Rellenar `Juan`, `Perez`, `Calle Mayor 10, Albacete`, `600123456`, `Tarjeta de Crédito`.<br>5. Pulsar `Confirmar reserva` y `Guardar reserva`. | Se calcula `10,40 €` (`10,00 + 2 * 0,20`), se crea la reserva y redirige a `/reservaimpresoras/detailreserva?ReservaID=...` mostrando datos del cliente, tabla con `Creality Ender 3` (`2 horas`, `10,40 €`) y total `10,40 €`. | `UC3_CP1_FlujoBasico_ReservaCorrecta` |
+| **UC3_CP1** | **Flujo Básico** — Reserva completa con cambio de tiempo | Usuario autenticado en `/reservaimpresoras/selectimpresorasforreserva` | 1. Añadir `Creality Ender 3`.<br>2. Pulsar `Reservar impresoras`.<br>3. Cambiar tiempo a `2 horas`.<br>4. Rellenar `Juan`, `Perez`, `Calle Mayor 10, Albacete`, `600123456`, `Tarjeta de Crédito`.<br>5. Pulsar `Confirmar reserva` y `Guardar reserva`. | Se calcula `10,40 €` (`10,00 + 2 × 0,20`), se crea la reserva y redirige a `/reservaimpresoras/detailreserva?ReservaID=...` mostrando datos del cliente, tabla con `Creality Ender 3` (`2 horas`, `10,40 €`) y total `10,40 €`. | `UC3_CP1_FlujoBasico_ReservaCorrecta` |
 | **UC3_CP2.1** | **Flujo Alternativo 1** — Filtro por nombre | Usuario en vista Select | Introducir `Nombre = "Ender"`, `Tipo = ""`, pulsar `Buscar`. | La tabla `TableOfImpresoras` muestra únicamente `Creality Ender 3` (`V2`, `Filamento`, `0,20 €`, `10,00 €`). | `UC3_CP2_FlujoAlternativo_FiltrarImpresorasConResultados` |
 | **UC3_CP2.2** | **Flujo Alternativo 1** — Filtro por tipo | Usuario en vista Select | Introducir `Nombre = ""`, `Tipo = "Resina"`, pulsar `Buscar`. | La tabla `TableOfImpresoras` muestra únicamente `Anycubic Photon Mono` (`4K`, `Resina`, `0,50 €`, `15,00 €`). | `UC3_CP2_FlujoAlternativo_FiltrarImpresorasConResultados` |
 | **UC3_CP2.3** | **Flujo Alternativo 1** — Filtro combinado | Usuario en vista Select | Introducir `Nombre = "Formlabs"`, `Tipo = "Polimero"`, pulsar `Buscar`. | La tabla `TableOfImpresoras` muestra únicamente `Formlabs Form 3` (`Plus`, `Polimero`, `0,25 €`, `30,00 €`). | `UC3_CP2_FlujoAlternativo_FiltrarImpresorasConResultados` |
