@@ -1,4 +1,6 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager NavigationManager
 
 <div class="page">
     <div class="sidebar">
@@ -7,7 +9,22 @@
 
     <main>
         <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+            <div class="topbar-crumb">
+                <span>@CurrentBreadcrumb.Group</span>
+                <span>/</span>
+                <strong>@CurrentBreadcrumb.Page</strong>
+            </div>
+
+            <div class="top-row-actions">
+                <AuthorizeView>
+                    <Authorized>
+                        <a class="top-user-pill" href="Account/Manage">@context.User.Identity?.Name</a>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a class="top-user-pill" href="Account/Login">Iniciar sesión</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
         </div>
 
         <article class="content px-4">
@@ -17,7 +34,43 @@
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
+    Ha ocurrido un error no controlado.
+    <a href="." class="reload">Recargar</a>
+    <span class="dismiss">×</span>
 </div>
+
+@code {
+    private (string Group, string Page) CurrentBreadcrumb => GetBreadcrumb(NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
+
+    protected override void OnInitialized()
+    {
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        StateHasChanged();
+    }
+
+    private static (string Group, string Page) GetBreadcrumb(string relativePath)
+    {
+        var path = (relativePath ?? string.Empty).Split('?')[0].Trim('/').ToLowerInvariant();
+        if (string.IsNullOrEmpty(path)) return ("Taller 3D", "Inicio");
+        if (path.Contains("selectimpresorasforreserva")) return ("Reservas", "Seleccionar impresoras");
+        if (path.Contains("createreserva")) return ("Reservas", "Finalizar reserva");
+        if (path.Contains("detailreserva")) return ("Reservas", "Detalle de reserva");
+        if (path.Contains("selectaccesoriosforpurchase")) return ("Accesorios", "Catálogo");
+        if (path.Contains("createcompra")) return ("Accesorios", "Finalizar compra");
+        if (path.Contains("detailcompra")) return ("Accesorios", "Detalle de compra");
+        if (path.StartsWith("account/login")) return ("Cuenta", "Iniciar sesión");
+        if (path.StartsWith("account/register")) return ("Cuenta", "Registrarse");
+        if (path.StartsWith("account")) return ("Cuenta", "Mi perfil");
+        if (path == "auth") return ("Cuenta", "Área privada");
+        return ("Taller 3D", "Plataforma");
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+}
