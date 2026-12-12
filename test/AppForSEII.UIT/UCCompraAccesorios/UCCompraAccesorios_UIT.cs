@@ -52,24 +52,20 @@ namespace AppForSEII.UIT.UCCompraAccesorios
             LoginConById("elena@uclm.es", "Password1234%");
             Initial_step_opening_the_web_page();
             _selectPO.ClickElementByIdSafe(By.Id("CreatePurchase"));
-            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(10));
-            try
-            {
-                wait.Until(d => d.Url.Contains("selectaccesoriosforpurchase", StringComparison.OrdinalIgnoreCase));
-            }
-            catch (WebDriverTimeoutException)
-            {
-                _driver.Navigate().GoToUrl(_URI + "compraaccesorios/selectaccesoriosforpurchase");
-            }
 
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(15));
             try
             {
-                wait.Until(d => d.FindElement(By.Id("TableOfAccesorios")).Displayed);
+                wait.Until(d => d.FindElements(By.Id("TableOfAccesorios")).Any(e => e.Displayed));
             }
             catch (WebDriverTimeoutException)
             {
-                _selectPO.ClickElementByIdSafe(By.Id("searchAccesorios"));
-                wait.Until(d => d.FindElement(By.Id("TableOfAccesorios")).Displayed);
+                if (_driver.Url.Contains("Account/Login", StringComparison.OrdinalIgnoreCase))
+                {
+                    LoginConById("elena@uclm.es", "Password1234%");
+                }
+                _driver.Navigate().GoToUrl(_URI + "compraaccesorios/selectaccesoriosforpurchase");
+                wait.Until(d => d.FindElements(By.Id("TableOfAccesorios")).Any(e => e.Displayed));
             }
         }
 
