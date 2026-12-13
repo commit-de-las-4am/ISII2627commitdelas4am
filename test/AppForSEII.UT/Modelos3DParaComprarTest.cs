@@ -1,6 +1,14 @@
 using System.Globalization;
 using AppForSEII.API.Controllers;
 using AppForSEII.API.DTOs.Modelo3DDTOs;
+using AppForSEII.API.Data;
+using AppForSEII.API.DTOs.ReservaImpresoraDTOs;
+using AppForSEII.API.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+using Moq;
+using System.Net;
+using Xunit;
 
 namespace AppForSEII.UT.Modelo3DControllerTest
 {
@@ -95,7 +103,12 @@ namespace AppForSEII.UT.Modelo3DControllerTest
             var result = await controller.GetModelos3DParaComprar("No existe", null);
 
             var notFoundResult = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("No existen modelos 3D disponibles con los criterios seleccionados.", notFoundResult.Value);
+
+            int expectedStatusCode = (int)HttpStatusCode.NotFound;
+            var expectedMessage = "No existen modelos 3D disponibles con los criterios seleccionados.";
+
+            Assert.Equal(expectedStatusCode, notFoundResult.StatusCode);
+            Assert.Equal(expectedMessage, notFoundResult.Value);
         }
 
         [Fact]
@@ -108,7 +121,12 @@ namespace AppForSEII.UT.Modelo3DControllerTest
             var result = await controller.GetModelos3DParaComprar("Modelo antiguo", null);
 
             var notFoundResult = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("No existen modelos 3D disponibles con los criterios seleccionados.", notFoundResult.Value);
+
+            int expectedStatusCode = (int)HttpStatusCode.NotFound;
+            var expectedMessage = "No existen modelos 3D disponibles con los criterios seleccionados.";
+
+            Assert.Equal(expectedStatusCode, notFoundResult.StatusCode);
+            Assert.Equal(expectedMessage, notFoundResult.Value);
         }
 
         [Fact]
@@ -122,7 +140,12 @@ namespace AppForSEII.UT.Modelo3DControllerTest
             var result = await controller.GetModelos3DParaComprar("Robot", null);
 
             var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Equal("Error: los filtros no son válidos.", badRequestResult.Value);
+            
+            int expectedStatusCode = (int)HttpStatusCode.BadRequest;
+            var expectedMessage = "Error: los filtros no son válidos.";
+
+            Assert.Equal(expectedStatusCode, badRequestResult.StatusCode);
+            Assert.Equal(expectedMessage, badRequestResult.Value);
         }
 
         [Fact]

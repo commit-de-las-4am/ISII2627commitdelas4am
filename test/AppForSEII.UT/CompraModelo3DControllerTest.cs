@@ -1,5 +1,13 @@
 using AppForSEII.API.Controllers;
 using AppForSEII.API.DTOs.Modelo3DDTOs;
+using AppForSEII.API.Data;
+using AppForSEII.API.DTOs.ReservaImpresoraDTOs;
+using AppForSEII.API.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+using Moq;
+using System.Net;
+using Xunit;
 
 namespace AppForSEII.UT.CompraModelo3DControllerTest
 {
@@ -127,7 +135,12 @@ namespace AppForSEII.UT.CompraModelo3DControllerTest
             var result = await controller.CreateCompraModelo3D(compraDTO);
 
             var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Equal("Error: los datos de la compra no son válidos.", badRequestResult.Value);
+
+            int expectedStatusCode = (int)HttpStatusCode.BadRequest;
+            var expectedMessage = "Error: los datos de la compra no son válidos.";
+            
+            Assert.Equal(expectedStatusCode, badRequestResult.StatusCode);
+            Assert.Equal(expectedMessage, badRequestResult.Value);
             Assert.Empty(_context.ComprasModelo3D);
         }
 
