@@ -1,0 +1,227 @@
+@page "/compramodelos3d/createcompramodelo3d"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using AppForSEII.Web.API
+@inject IAppForSEIIAPIClient apiservice
+@inject ComprarModelos3DStateContainer compraState
+@inject NavigationManager navigation
+
+<PageTitle>Finalizar Compra de Modelos 3D</PageTitle>
+
+<div class="container">
+    <h3>Finalizar Compra de Modelos 3D</h3>
+
+    @if (!string.IsNullOrEmpty(messageError))
+    {
+        <div class="alert alert-danger" role="alert" id="ErrorsShown">@messageError</div>
+    }
+
+    @if (!compra.LineasCompra.Any())
+    {
+        <div class="alert alert-warning" id="NoModelosSelected">
+            No has seleccionado ningún modelo 3D todavía.
+        </div>
+        <button type="button" class="btn btn-secondary" id="VolverSeleccion" @onclick="VolverASeleccion">
+            Volver a seleccionar modelos 3D
+        </button>
+    }
+    else
+    {
+        <EditForm Model="compra" OnValidSubmit="OpenDialog">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" id="ValidationSummary" />
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label for="NombreCliente" class="form-label">Nombre</label>
+                    <InputText id="NombreCliente" class="form-control" @bind-Value="compra.NombreCliente" />
+                </div>
+                <div class="col-md-6">
+                    <label for="ApellidosCliente" class="form-label">Apellidos</label>
+                    <InputText id="ApellidosCliente" class="form-control" @bind-Value="compra.ApellidosCliente" />
+                </div>
+                <div class="col-md-6">
+                    <label for="CorreoElectronico" class="form-label">Correo electrónico</label>
+                    <InputText id="CorreoElectronico" class="form-control" @bind-Value="compra.CorreoElectronico" />
+                </div>
+                <div class="col-md-6">
+                    <label for="DireccionFacturacion" class="form-label">Dirección de facturación</label>
+                    <InputText id="DireccionFacturacion" class="form-control" @bind-Value="compra.DireccionFacturacion" />
+                </div>
+                <div class="col-md-4">
+                    <label for="MetodoPago" class="form-label">Método de pago</label>
+                    <InputSelect id="MetodoPago" class="form-select" @bind-Value="compra.MetodoPago">
+                        <option value="@MetodoPago.TarjetaCredito">Tarjeta de Crédito</option>
+                        <option value="@MetodoPago.PayPal">PayPal</option>
+                    </InputSelect>
+                </div>
+                <div class="col-md-8">
+                    <label for="Descripcion" class="form-label">Descripción (opcional)</label>
+                    <InputText id="Descripcion" class="form-control" @bind-Value="compra.Descripcion" />
+                </div>
+            </div>
+
+            <h4>Resumen de modelos 3D seleccionados</h4>
+            <table class="table table-striped" id="TableOfCompraModelos">
+                <thead>
+                    <tr>
+                        <th>Modelo</th>
+                        <th>Categoría</th>
+                        <th>Formato</th>
+                        <th>Licencia / Aviso</th>
+                        <th>Cantidad de licencias</th>
+                        <th>Precio unitario</th>
+                        <th>Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var linea in compra.LineasCompra)
+                    {
+                        var info = compraState.GetModeloInfo(linea.Modelo3DId);
+                        var precio = info?.Precio ?? 0;
+                        <tr id="LineaCompra_@linea.Modelo3DId">
+                            <td>@(info?.Nombre ?? $"Modelo #{linea.Modelo3DId}")</td>
+                            <td>@(info?.Categoria ?? "-")</td>
+                            <td>@(info?.Formato.ToString() ?? "-")</td>
+                            <td>
+                                @if (info?.Licencias != null)
+                                {
+                                    @foreach (var lic in info.Licencias)
+                                    {
+                                        <div>@lic.Nombre (hasta @lic.FechaExpiracion.ToLocalTime().ToString("dd/MM/yyyy"))</div>
+                                    }
+                                }
+                                @if (!string.IsNullOrEmpty(info?.AvisoLicencia))
+                                {
+                                    <div class="alert alert-warning py-1 px-2 mt-1 mb-0" id="avisoLicencia_@linea.Modelo3DId">
+                                        @info.AvisoLicencia
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                <input type="number" id="CantidadLicencias_@linea.Modelo3DId"
+                                       class="form-control form-control-sm" style="width: 90px;"
+                                       min="1"
+                                       @bind="linea.CantidadLicencias" />
+                            </td>
+                            <td>@precio.ToString("0.00") €</td>
+                            <td>@compraState.GetSubtotal(linea).ToString("0.00") €</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <p class="fs-5 fw-bold" id="TotalPrice">Total: @compraState.PrecioTotal.ToString("0.00") €</p>
+
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary" id="ModifyModelos"
+                        @onclick="VolverASeleccion">
+                    Modificar modelos
+                </button>
+                <button type="submit" class="btn btn-primary" id="Submit">
+                    Confirmar compra
+                </button>
+            </div>
+        </EditForm>
+    }
+</div>
+
+@if (dialogIsOpen)
+{
+    <div class="modal fade show d-block" id="DialogConfirmacion" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirmar compra</h5>
+                    <button type="button" class="btn-close" @onclick="CerrarDialog"></button>
+                </div>
+                <div class="modal-body" id="ModalBody">
+                    <p>¿Deseas confirmar la compra de @compra.LineasCompra.Sum(l => l.CantidadLicencias) licencia(s) por un total de <strong>@compraState.PrecioTotal.ToString("0.00") €</strong>?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="Button_DialogCancel" @onclick="CerrarDialog">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="Button_DialogOK"
+                            disabled="@isSubmitting" @onclick="ConfirmarCompra">
+                        @(isSubmitting ? "Procesando..." : "Guardar compra")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private CompraModelo3DCreateDTO compra => compraState.Compra;
+    private bool dialogIsOpen = false;
+    private bool isSubmitting = false;
+    private string messageError = "";
+
+    protected override void OnInitialized()
+    {
+        if (compra.MetodoPago != MetodoPago.TarjetaCredito && compra.MetodoPago != MetodoPago.PayPal)
+        {
+            compra.MetodoPago = MetodoPago.TarjetaCredito;
+        }
+    }
+
+    private void VolverASeleccion()
+    {
+        navigation.NavigateTo("/compramodelos3d/selectmodelos3dparacomprar");
+    }
+
+    private void OpenDialog()
+    {
+        messageError = "";
+        if (string.IsNullOrWhiteSpace(compra.NombreCliente) ||
+            string.IsNullOrWhiteSpace(compra.ApellidosCliente) ||
+            string.IsNullOrWhiteSpace(compra.CorreoElectronico) ||
+            string.IsNullOrWhiteSpace(compra.DireccionFacturacion))
+        {
+            messageError = "Todos los campos obligatorios deben estar rellenos.";
+            return;
+        }
+
+        if (compra.LineasCompra.Any(l => l.CantidadLicencias < 1))
+        {
+            messageError = "La cantidad de licencias debe ser al menos 1.";
+            return;
+        }
+
+        dialogIsOpen = true;
+    }
+
+    private void CerrarDialog()
+    {
+        dialogIsOpen = false;
+    }
+
+    private async Task ConfirmarCompra()
+    {
+        isSubmitting = true;
+        messageError = "";
+
+        try
+        {
+            var compraCreada = await apiservice.CreateCompraModelo3DAsync(compra);
+            compraState.CompraProcessed();
+            dialogIsOpen = false;
+            navigation.NavigateTo($"/compramodelos3d/detailcompramodelo3d/?CompraID={compraCreada.Id}");
+        }
+        catch (ApiException ex)
+        {
+            dialogIsOpen = false;
+            messageError = $"Error al procesar la compra ({ex.StatusCode}): {ex.Response}";
+        }
+        catch (Exception ex)
+        {
+            dialogIsOpen = false;
+            messageError = $"Error inesperado al guardar la compra: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}
