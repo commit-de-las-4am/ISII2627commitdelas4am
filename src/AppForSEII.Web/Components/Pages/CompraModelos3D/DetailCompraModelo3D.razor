@@ -1,0 +1,159 @@
+@page "/compramodelos3d/detailcompramodelo3d"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using AppForSEII.Web.API
+@inject IAppForSEIIAPIClient apiservice
+@inject NavigationManager navigation
+
+<PageTitle>Detalle de la Compra de Modelos 3D</PageTitle>
+
+<div class="container">
+    <h3>Detalle de la Compra de Modelos 3D</h3>
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger" role="alert" id="ErrorsShown">@error</div>
+    }
+    else if (compra == null)
+    {
+        <p><em>Cargando detalles de la compra...</em></p>
+    }
+    else
+    {
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title" id="CompraId">Compra #@compra.Id</h5>
+                <p class="mb-1">
+                    <strong>Cliente:</strong>
+                    <span id="NombreApellidos">@compra.NombreCliente @compra.ApellidosCliente</span>
+                </p>
+                <p class="mb-1">
+                    <strong>Correo electrónico:</strong>
+                    <span id="CorreoElectronico">@compra.CorreoElectronico</span>
+                </p>
+                <p class="mb-1">
+                    <strong>Dirección de facturación:</strong>
+                    <span id="DireccionFacturacion">@compra.DireccionFacturacion</span>
+                </p>
+                <p class="mb-1">
+                    <strong>Método de pago:</strong>
+                    <span id="MetodoPago">@FormatMetodoPago(compra.MetodoPago)</span>
+                </p>
+                @if (!string.IsNullOrWhiteSpace(compra.Descripcion))
+                {
+                    <p class="mb-1">
+                        <strong>Descripción:</strong>
+                        <span id="Descripcion">@compra.Descripcion</span>
+                    </p>
+                }
+                <p class="mb-1">
+                    <strong>Fecha de compra:</strong>
+                    <span id="FechaCompra">@compra.FechaCompra.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                </p>
+                <p class="mb-0">
+                    <strong>Precio total:</strong>
+                    <span id="PrecioTotal">@compra.PrecioTotal.ToString("0.00") €</span>
+                </p>
+            </div>
+        </div>
+
+        <h4>Modelos 3D comprados</h4>
+        <table class="table table-striped" id="PurchasedModelos">
+            <thead>
+                <tr>
+                    <th>Modelo</th>
+                    <th>Categoría</th>
+                    <th>Formato</th>
+                    <th>Licencias</th>
+                    <th>Cantidad</th>
+                    <th>Precio unitario</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (compra.LineasCompra != null)
+                {
+                    @foreach (var item in compra.LineasCompra)
+                    {
+                        <tr id="ModeloData_@item.NombreModelo">
+                            <td>@item.NombreModelo</td>
+                            <td>@item.Categoria</td>
+                            <td>@item.Formato</td>
+                            <td>
+                                @if (item.Licencias != null)
+                                {
+                                    @foreach (var lic in item.Licencias)
+                                    {
+                                        <div>@lic.Nombre (hasta @lic.FechaExpiracion.ToLocalTime().ToString("dd/MM/yyyy"))</div>
+                                    }
+                                }
+                                @if (!string.IsNullOrEmpty(item.AvisoLicencia))
+                                {
+                                    <div class="text-warning fw-bold">@item.AvisoLicencia</div>
+                                }
+                            </td>
+                            <td>@item.CantidadLicencias</td>
+                            <td>@item.PrecioUnidad.ToString("0.00") €</td>
+                            <td>@item.Subtotal.ToString("0.00") €</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th scope="row" colspan="6" class="text-end">Precio total</th>
+                    <td id="TotalPrice">@compra.PrecioTotal.ToString("0.00") €</td>
+                </tr>
+            </tfoot>
+        </table>
+    }
+
+    <button type="button" class="btn btn-primary mt-2" id="NuevaCompra" @onclick="NuevaCompra">
+        Realizar otra compra
+    </button>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    public int CompraID { get; set; }
+
+    private CompraModelo3DDetailDTO? compra;
+    private string error = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (CompraID <= 0)
+        {
+            error = "No se ha indicado un identificador de compra válido.";
+            return;
+        }
+
+        try
+        {
+            compra = await apiservice.GetCompraModelo3DAsync(CompraID);
+        }
+        catch (ApiException ex)
+        {
+            error = $"No se pudo cargar el detalle de la compra ({ex.StatusCode}).";
+        }
+        catch (Exception ex)
+        {
+            error = $"Error al conectar con la API: {ex.Message}";
+        }
+    }
+
+    private void NuevaCompra()
+    {
+        navigation.NavigateTo("/compramodelos3d/selectmodelos3dforpurchase");
+    }
+
+    private static string FormatMetodoPago(MetodoPago metodo) => metodo switch
+    {
+        MetodoPago.TarjetaCredito => "Tarjeta de Crédito",
+        MetodoPago.PayPal => "PayPal",
+        MetodoPago.Bizum => "Bizum",
+        _ => "No definido"
+    };
+}
