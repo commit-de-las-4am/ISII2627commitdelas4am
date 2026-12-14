@@ -1,0 +1,195 @@
+@page "/compramodelos3d/selectmodelos3dparacomprar"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using AppForSEII.Web.API
+@inject IAppForSEIIAPIClient apiservice
+@inject ComprarModelos3DStateContainer compraState
+@inject NavigationManager navigation
+
+<PageTitle>Comprar Modelos 3D</PageTitle>
+
+<div class="container">
+    <h3>Seleccionar Modelos 3D para Comprar</h3>
+
+    @if (!string.IsNullOrEmpty(errors))
+    {
+        <div class="alert alert-danger" role="alert" id="ErrorsShown">@errors</div>
+    }
+
+    <div class="row mb-3 g-2">
+        <div class="col-md-5">
+            <input type="text" class="form-control" id="inputNombreModelo"
+                   placeholder="Filtrar por nombre..." @bind="filtroNombre" />
+        </div>
+        <div class="col-md-4">
+            <input type="text" class="form-control" id="inputCategoriaModelo"
+                   placeholder="Filtrar por categoría (ej. Personajes, Decoracion)..." @bind="filtroCategoria" />
+        </div>
+        <div class="col-md-3">
+            <button type="button" class="btn btn-primary w-100" id="searchModelos"
+                    @onclick="SearchModelos">
+                Buscar
+            </button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            @if (modelos == null)
+            {
+                <p><em>Cargando modelos 3D...</em></p>
+            }
+            else if (!modelos.Any())
+            {
+                <div class="alert alert-warning" id="NoModelosMessage">No existen modelos 3D disponibles con los criterios seleccionados.</div>
+            }
+            else
+            {
+                <table class="table table-striped table-hover" id="TableOfModelos">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Categoría</th>
+                            <th>Formato</th>
+                            <th>Precio</th>
+                            <th>Licencias vigentes</th>
+                            <th>Añadir</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var modelo in modelos)
+                        {
+                            <tr id="ModeloRow_@modelo.Id">
+                                <td>@modelo.Nombre</td>
+                                <td>@modelo.Categoria</td>
+                                <td>@modelo.Formato</td>
+                                <td>@modelo.Precio.ToString("0.00") €</td>
+                                <td>
+                                    @if (modelo.Licencias != null)
+                                    {
+                                        @foreach (var lic in modelo.Licencias)
+                                        {
+                                            <div>@lic.Nombre (hasta @lic.FechaExpiracion.ToLocalTime().ToString("dd/MM/yyyy"))</div>
+                                        }
+                                    }
+                                    @if (!string.IsNullOrEmpty(modelo.AvisoLicencia))
+                                    {
+                                        <div class="text-warning fw-bold" id="avisoSelect_@modelo.Id">@modelo.AvisoLicencia</div>
+                                    }
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-outline-primary btn-sm"
+                                            id="modeloToBuy_@modelo.Nombre"
+                                            disabled="@(compra.LineasCompra.Any(l => l.Modelo3DId == modelo.Id))"
+                                            @onclick="() => AddModelo(modelo)">
+                                        Añadir
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Carrito de compra</h5>
+
+                    @if (!compra.LineasCompra.Any())
+                    {
+                        <p class="text-muted" id="EmptyCartMessage">El carrito está vacío.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group mb-3" id="CartModelosList">
+                            @foreach (var linea in compra.LineasCompra)
+                            {
+                                var info = compraState.GetModeloInfo(linea.Modelo3DId);
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong>@(info?.Nombre ?? $"Modelo #{linea.Modelo3DId}")</strong><br />
+                                        <small>@linea.CantidadLicencias lic. x @((info?.Precio ?? 0).ToString("0.00")) €</small>
+                                    </div>
+                                    <button type="button" class="btn btn-outline-danger btn-sm"
+                                            id="removeModelo_@(info?.Nombre)"
+                                            @onclick="() => RemoveLinea(linea)">
+                                        Quitar
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+
+                        <p class="fw-bold" id="TotalCartPrice">Total: @compraState.PrecioTotal.ToString("0.00") €</p>
+                    }
+
+                    <button type="button" class="btn btn-primary w-100" id="proceedToPurchaseModelos"
+                            disabled="@(!compra.LineasCompra.Any())"
+                            @onclick="ProceedToPurchase">
+                        Comprar modelos 3D
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private ICollection<Modelo3DParaCompraDTO>? modelos;
+
+    private string? filtroNombre;
+    private string? filtroCategoria;
+    private string errors = "";
+
+    private CompraModelo3DCreateDTO compra => compraState.Compra;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await SearchModelos();
+    }
+
+    private async Task SearchModelos()
+    {
+        try
+        {
+            string? nombreParam = string.IsNullOrWhiteSpace(filtroNombre) ? null : filtroNombre;
+            string? categoriaParam = string.IsNullOrWhiteSpace(filtroCategoria) ? null : filtroCategoria;
+
+            modelos = await apiservice.GetModelos3DParaComprarAsync(nombreParam!, categoriaParam!);
+            errors = "";
+        }
+        catch (ApiException ex) when (ex.StatusCode == 404)
+        {
+            errors = "";
+            modelos = new List<Modelo3DParaCompraDTO>();
+        }
+        catch (ApiException ex)
+        {
+            errors = $"Error al cargar los modelos 3D desde la API ({ex.StatusCode}).";
+            modelos = new List<Modelo3DParaCompraDTO>();
+        }
+        catch (Exception ex)
+        {
+            errors = $"No se pudo conectar con la API: {ex.Message}";
+            modelos = new List<Modelo3DParaCompraDTO>();
+        }
+    }
+
+    private void AddModelo(Modelo3DParaCompraDTO modelo)
+    {
+        compraState.AddModelo3DToCompra(modelo);
+    }
+
+    private void RemoveLinea(LineaCompraModelo3DCreateDTO linea)
+    {
+        compraState.RemoveLineaCompra(linea);
+    }
+
+    private void ProceedToPurchase()
+    {
+        navigation.NavigateTo("/compramodelos3d/createcompramodelo3d");
+    }
+}

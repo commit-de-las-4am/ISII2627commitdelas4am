@@ -86,7 +86,74 @@ namespace AppForSEII.API.Data {
                     }
                 );
             }
+            if (!context.Clientes.Any(c => c.Email == "cliente.modelos@uclm.es")) {
+                var clienteModelos = new Cliente(
+                    "cliente-modelos-1",
+                    "Elena",
+                    "Navarro Martínez",
+                    "cliente.modelos@uclm.es",
+                    "Calle Mayor 1, Albacete"
+                ) {
+                    EmailConfirmed = true,
+                    PhoneNumber = "600111222"
+                };
+                context.Clientes.Add(clienteModelos);
+            }
 
+            if (!context.Modelos3D.Any()) {
+                var licVigente = DateTime.Today.AddYears(2);
+                var licProxima = DateTime.Today.AddDays(10);
+                var licCaducada = DateTime.Today.AddYears(-1);
+
+                var m1 = new Modelo3D {
+                    Nombre = "Robot articulado",
+                    Categoria = "Personajes",
+                    Formato = FormatoModelo3D.OBJ,
+                    Precio = 15.00m,
+                    Licencias = new List<LicenciaModelo3D> {
+                        new LicenciaModelo3D { Nombre = "Licencia Estándar", FechaExpiracion = licVigente }
+                    }
+                };
+                var m2 = new Modelo3D {
+                    Nombre = "Dragon de fuego",
+                    Categoria = "Personajes",
+                    Formato = FormatoModelo3D.STL,
+                    Precio = 25.50m,
+                    Licencias = new List<LicenciaModelo3D> {
+                        new LicenciaModelo3D { Nombre = "Licencia Estándar", FechaExpiracion = licVigente }
+                    }
+                };
+                var m3 = new Modelo3D {
+                    Nombre = "Jarron moderno",
+                    Categoria = "Decoracion",
+                    Formato = FormatoModelo3D.TresMF,
+                    Precio = 8.00m,
+                    Licencias = new List<LicenciaModelo3D> {
+                        new LicenciaModelo3D { Nombre = "Licencia Estándar", FechaExpiracion = licVigente }
+                    }
+                };
+                var m4 = new Modelo3D {
+                    Nombre = "Lampara",
+                    Categoria = "Decoracion",
+                    Formato = FormatoModelo3D.STL,
+                    Precio = 12.00m,
+                    Licencias = new List<LicenciaModelo3D> {
+                        new LicenciaModelo3D { Nombre = "Licencia Temporal", FechaExpiracion = licProxima }
+                    }
+                };
+                var m5 = new Modelo3D {
+                    Nombre = "Modelo antiguo",
+                    Categoria = "Decoracion",
+                    Formato = FormatoModelo3D.STL,
+                    Precio = 5.00m,
+                    Licencias = new List<LicenciaModelo3D> {
+                        new LicenciaModelo3D { Nombre = "Licencia Caducada", FechaExpiracion = licCaducada }
+                    }
+                };
+
+                context.Modelos3D.AddRange(m1, m2, m3, m4, m5);
+            }
+        
             if (!context.Impresoras3D.Any()) {
                 context.Impresoras3D.AddRange(
                     new Impresora3D(

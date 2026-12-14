@@ -9,6 +9,7 @@ using AppForSEII.Web.API;
 using AppForSEII.Web;
 
 
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -80,6 +81,7 @@ builder.Services.AddScoped<AppForSEIIAPIClient>(sp =>new AppForSEIIAPIClient(URI
 builder.Services.AddScoped<IAppForSEIIAPIClient>(sp => sp.GetRequiredService<AppForSEIIAPIClient>());
 builder.Services.AddScoped<CompraAccesoriosStateContainer>();
 builder.Services.AddScoped<ReservaImpresorasStateContainer>();
+builder.Services.AddScoped<ComprarModelos3DStateContainer>();
 
 var app = builder.Build();
 
