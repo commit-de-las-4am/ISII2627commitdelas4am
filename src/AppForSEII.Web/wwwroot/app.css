@@ -325,6 +325,9 @@ h1:focus {
 .table tbody td:nth-last-child(3) {
     white-space: nowrap;
 }
+.table tbody td.col-licencias {
+    white-space: normal;
+}
 
 .table-striped > tbody > tr:nth-of-type(odd) > * {
     --bs-table-bg-type: #fcfcfd;

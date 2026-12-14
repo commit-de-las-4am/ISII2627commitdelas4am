@@ -1,7 +1,7 @@
 @page "/compramodelos3d/selectmodelos3dparacomprar"
 @using Microsoft.AspNetCore.Authorization
 @attribute [Authorize]
-@rendermode InteractiveServer
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
 
 @using AppForSEII.Web.API
 @inject IAppForSEIIAPIClient apiservice
@@ -66,7 +66,7 @@
                                 <td>@modelo.Categoria</td>
                                 <td>@modelo.Formato</td>
                                 <td>@modelo.Precio.ToString("0.00") €</td>
-                                <td>
+                                <td class="col-licencias">
                                     @if (modelo.Licencias != null)
                                     {
                                         @foreach (var lic in modelo.Licencias)

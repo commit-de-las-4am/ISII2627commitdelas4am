@@ -24,7 +24,9 @@ namespace AppForSEII.UIT.UCCompraModelos3D
         public void ClickElementByIdSafe(By idElement)
         {
             var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
-            wait.IgnoreExceptionTypes(typeof(NoSuchElementException), typeof(StaleElementReferenceException));
+            wait.IgnoreExceptionTypes(typeof(NoSuchElementException),
+                          typeof(StaleElementReferenceException),
+                          typeof(ElementClickInterceptedException));
             wait.Until(d =>
             {
                 var el = d.FindElement(idElement);
