@@ -63,7 +63,8 @@ namespace AppForSEII.UIT.UCCompraModelos3D
             LoginConById("elena@uclm.es", "Password1234%");
             Initial_step_opening_the_web_page();
             _selectPO.ClickElementByIdSafe(By.Id("CreateCompraModelo3D"));
-            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(10));
+           var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(10));
+           wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
             try
             {
                 wait.Until(d => d.Url.Contains("selectmodelos3dparacomprar", StringComparison.OrdinalIgnoreCase));
