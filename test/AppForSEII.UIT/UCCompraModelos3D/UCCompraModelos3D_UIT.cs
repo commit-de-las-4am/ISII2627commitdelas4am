@@ -61,18 +61,34 @@ namespace AppForSEII.UIT.UCCompraModelos3D
         private void Precondition_NavegarAComprarModelos3D()
         {
             LoginConById("elena@uclm.es", "Password1234%");
-            Initial_step_opening_the_web_page();
-            _selectPO.ClickElementByIdSafe(By.Id("CreateCompraModelo3D"));
-            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(10));
-            try
+
+            bool EstoyEnSeleccion() =>
+            _driver.Url.Contains("selectmodelos3dparacomprar", StringComparison.OrdinalIgnoreCase);
+
+            for (int intento = 0; intento < 3 && !EstoyEnSeleccion(); intento++)
             {
-                wait.Until(d => d.Url.Contains("selectmodelos3dparacomprar", StringComparison.OrdinalIgnoreCase));
+                Initial_step_opening_the_web_page();
+                Thread.Sleep(1500);
+                _selectPO.ClickElementByIdSafe(By.Id("CreateCompraModelo3D"));
+
+                var waitUrl = new WebDriverWait(_driver, TimeSpan.FromSeconds(5));
+                waitUrl.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
+                try
+                {
+                waitUrl.Until(d => d.Url.Contains("selectmodelos3dparacomprar", StringComparison.OrdinalIgnoreCase));
+                }
+                catch (WebDriverTimeoutException)
+                {
+                }
             }
-            catch (WebDriverTimeoutException)
+
+            if (!EstoyEnSeleccion())
             {
                 _driver.Navigate().GoToUrl(_URI + "compramodelos3d/selectmodelos3dparacomprar");
             }
 
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(15));
+            wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
             try
             {
                 wait.Until(d => d.FindElement(By.Id("TableOfModelos")).Displayed);

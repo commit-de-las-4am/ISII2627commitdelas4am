@@ -209,6 +209,11 @@
             dialogIsOpen = false;
             navigation.NavigateTo($"/compramodelos3d/detailcompramodelo3d/?CompraID={compraCreada.Id}");
         }
+        catch (ApiException<string> ex)
+        {
+        dialogIsOpen = false;
+        messageError = ex.Result;
+        }
         catch (ApiException ex)
         {
             dialogIsOpen = false;
