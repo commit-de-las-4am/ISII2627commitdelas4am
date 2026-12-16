@@ -49,16 +49,16 @@ namespace AppForSEII.UIT.UCCompraModelos3D
             return _driver.FindElement(rowId).Displayed;
         }
 
-        public void PressNuevaCompra()
-        {
-            WaitForBeingClickable(_buttonNuevaCompra);
-            _driver.FindElement(_buttonNuevaCompra).Click();
-        }
+        // public void PressNuevaCompra()
+        // {
+        //     WaitForBeingClickable(_buttonNuevaCompra);
+        //     _driver.FindElement(_buttonNuevaCompra).Click();
+        // }
 
-        public bool CheckErrorMessage(string expectedError)
-        {
-            WaitForBeingVisible(_errorsShown);
-            return _driver.FindElement(_errorsShown).Text.Contains(expectedError);
-        }
+        // public bool CheckErrorMessage(string expectedError)
+        // {
+        //     WaitForBeingVisible(_errorsShown);
+        //     return _driver.FindElement(_errorsShown).Text.Contains(expectedError);
+        // }
     }
 }
