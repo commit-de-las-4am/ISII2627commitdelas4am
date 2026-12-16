@@ -25,7 +25,7 @@ namespace AppForSEII.UIT.UCCompraModelos3D
         private const string modeloCat3 = "Decoracion";
         private const string modeloFmt3 = "TresMF";
         private const decimal modeloPrecio3 = 8.00m;
-
+        
         private const int modeloId4 = 4;
         private const string modeloNombre4 = "Lampara";
 
@@ -259,6 +259,68 @@ namespace AppForSEII.UIT.UCCompraModelos3D
             _createPO.ConfirmDialog();
 
             Assert.True(_createPO.CheckApiErrorMessage("¡Error! Cliente no es un nombre válido"));
+        }
+        [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UC2_CP9_FlujoAlternativo_ComprarModelos3D()
+        {
+            Precondition_NavegarAComprarModelos3D();
+            string nombre = "Alejandro";
+            string apellidos = "Escribano Palomares";
+            string direccion = "Calle Carmelitas 2";
+            string descripcion = "Compra para proyecto 3D";
+            string metodoPago =  "Tarjeta de Crédito";
+
+            _selectPO.SearchModelos("", "Decoracion");
+            var inputCategoriaModelo = new List<String[]>
+            {
+                new string[] {modeloNombre3, modeloCat3, modeloFmt3, $"{modeloPrecio3:0.00} €"},
+                new string[] {modeloNombre4, "Decoracion", "STL", $"{12.00m:0.00} €"}
+            };
+
+            Assert.True(_selectPO.CheckListOfModelos(inputCategoriaModelo));
+
+            _selectPO.AddModeloToCart(modeloNombre3);
+            Assert.Contains($"{modeloPrecio3:0.00} €", _selectPO.GetTotalCartPrice());
+
+            _selectPO.SearchModelos("Dragon", "");
+            var porNombre = new List<string[]>
+            {
+                new string[] {modeloNombre2, modeloCat2, modeloFmt2, $"{modeloPrecio2:0.00} €"}
+            };
+            Assert.True(_selectPO.CheckListOfModelos(porNombre));
+
+            _selectPO.AddModeloToCart(modeloNombre2);
+            decimal totalDosModelos = modeloPrecio3 + modeloPrecio2;
+            Assert.Contains($"{totalDosModelos:0.00} €",_selectPO.GetTotalCartPrice());
+            
+            _selectPO.ProceedToPurchase();
+            var dosModelos= new List<string[]>
+            {
+                new string[] {modeloNombre3},
+                new string[] {modeloNombre2}
+            };
+
+            Assert.True(_createPO.CheckCompraItems(dosModelos));
+
+            _createPO.PressModifyModelos();
+            _selectPO.RemoveModeloFromCart(modeloNombre3);
+            _selectPO.ProceedToPurchase();
+
+            var unModelo = new List<string[]>{ new string[] {modeloNombre2}};
+            Assert.True(_createPO.CheckCompraItems(unModelo));
+
+            string total = $"{modeloPrecio2} €";
+
+            Assert.Contains(total, _createPO.GetTotalPrice());
+
+            _createPO.FillCompraForm(nombre, apellidos, clienteEmailRegistrado, direccion, metodoPago, descripcion );
+            _createPO.PressSubmit();
+            _createPO.ConfirmDialog();
+
+            Assert.True(_detailPO.CheckCompraDetail($"{nombre} {apellidos}",clienteEmailRegistrado,direccion,metodoPago,total));
+            Assert.True(_detailPO.CheckPurchasedModelos(unModelo));
+
         }
     }
 }
