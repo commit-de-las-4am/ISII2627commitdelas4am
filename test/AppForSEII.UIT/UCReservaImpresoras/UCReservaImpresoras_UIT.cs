@@ -17,13 +17,16 @@ namespace AppForSEII.UIT.UCReservaImpresoras
         private const string impresoraDesc1 = "Impresora FDM para filamento PLA/PETG";
         private const decimal impresoraKwh1 = 0.20m;
         private const decimal impresoraReserva1 = 10.00m;
+        private const int impresoraId = 2;
 
         private const string impresoraNombre2 = "Anycubic Photon Mono";
         private const string impresoraModelo2 = "4K";
         private const string impresoraTipo2 = "Resina";
         private const string impresoraDesc2 = "Impresora MSLA de alta resolución en resina";
         private const decimal impresoraKwh2 = 0.50m;
-        private const decimal impresoraReserva2 = 15.00m;
+        private const decimal impresoraReserva2 = 15.00m; 
+        private const int impresoraId2 = 2;
+        
 
         private const string impresoraNombre3 = "Formlabs Form 3";
         private const string impresoraModelo3 = "Plus";
@@ -84,7 +87,6 @@ namespace AppForSEII.UIT.UCReservaImpresoras
                 wait.Until(d => d.FindElement(By.Id("TableOfImpresoras")).Displayed);
             }
         }
-
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC3_CP1_FlujoBasico_ReservaCorrecta()
@@ -104,12 +106,12 @@ namespace AppForSEII.UIT.UCReservaImpresoras
 
             var expectedCreateItems = new List<string[]>
             {
-                new string[] { impresoraNombre1, impresoraModelo1, impresoraTipo1, impresoraDesc1, kwhStr, reservaStr }
+                new string[] { impresoraNombre1, impresoraModelo1, impresoraTipo1, impresoraDesc1, kwhStr, reservaStr}
             };
 
             var expectedDetailItems = new List<string[]>
             {
-                new string[] { impresoraNombre1, impresoraModelo1, impresoraTipo1, impresoraDesc1, "2 horas", kwhStr, reservaStr, subtotalStr }
+                new string[] { impresoraNombre1, impresoraModelo1, impresoraTipo1, impresoraDesc1, "2 horas", kwhStr, reservaStr, subtotalStr}
             };
 
             _selectPO.AddImpresoraToCart(impresoraNombre1);
@@ -244,5 +246,82 @@ namespace AppForSEII.UIT.UCReservaImpresoras
             Assert.False(_createPO.IsDialogOpen());
             Assert.Contains("createreserva", _driver.Url, StringComparison.OrdinalIgnoreCase);
         }
+        [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UC3_CP8_BF_AF22_AF72_FiltrarAnadirEliminarYReservar()
+        {
+            Precondition_NavegarAReservarImpresoras();
+
+            string nombreCliente = "Juan";
+            string apellidosCliente = "Perez";
+            string direccionFacturacion = "Calle Mayor 10, Albacete";
+            string telefono = "600123456";
+            string metodoPago = "Tarjeta de Crédito";
+
+            decimal subtotal2Horas = impresoraReserva2 + (2 * impresoraKwh2); // 16.00
+            string kwhStr = $"{impresoraKwh2:0.00} €";
+            string reservaStr = $"{impresoraReserva2:0.00} €";
+            string subtotalStr = $"{subtotal2Horas:0.00} €";
+
+            var expectedFiltroNombre = new List<string[]>
+            {
+                new string[] { impresoraNombre1, impresoraModelo1, impresoraTipo1, impresoraDesc1, $"{impresoraKwh1:0.00} €", $"{impresoraReserva1:0.00} €" }
+            };
+
+            var expectedFiltroTipo = new List<string[]>
+            {
+                new string[] { impresoraNombre2, impresoraModelo2, impresoraTipo2, impresoraDesc2, kwhStr, reservaStr }
+            };
+
+            var expectedBeforeModify = new List<string[]>
+            {
+                new string[] { impresoraNombre1 },
+                new string[] { impresoraNombre2 }
+            };
+
+            var expectedCreateItems = new List<string[]>
+            {
+                new string[] { impresoraNombre2, impresoraModelo2, impresoraTipo2, impresoraDesc2, kwhStr, reservaStr }
+            };
+
+            var expectedDetailItems = new List<string[]>
+            {
+                new string[] { impresoraNombre2, impresoraModelo2, impresoraTipo2, impresoraDesc2, "2 horas", kwhStr, reservaStr, subtotalStr }
+            };
+
+            _selectPO.SearchImpresoras("Ender", "");
+            Assert.True(_selectPO.CheckListOfImpresoras(expectedFiltroNombre));
+
+            _selectPO.AddImpresoraToCart(impresoraNombre1);
+            _selectPO.SearchImpresoras("", impresoraTipo2);
+            Assert.True(_selectPO.CheckListOfImpresoras(expectedFiltroTipo));
+
+            _selectPO.AddImpresoraToCart(impresoraNombre2);
+            _selectPO.ProceedToReserve();
+            Assert.True(_createPO.CheckReservaItems(expectedBeforeModify));
+            _createPO.PressModifyImpresoras();
+
+            _selectPO.RemoveImpresoraFromCart(impresoraNombre1);
+            _selectPO.ProceedToReserve();
+
+            Assert.True(_createPO.CheckReservaItems(expectedCreateItems));
+            _createPO.SelectTiempoReserva(impresoraId2, "2 horas");
+            Assert.Contains(subtotalStr, _createPO.GetTotalPrice());
+
+            _createPO.FillReservaForm(nombreCliente, apellidosCliente, direccionFacturacion, telefono, metodoPago);
+            _createPO.PressSubmit();
+            _createPO.ConfirmDialog();
+
+            Assert.True(_detailPO.CheckReservaDetail($"{nombreCliente} {apellidosCliente}", direccionFacturacion, telefono, metodoPago, subtotalStr));
+            Assert.True(_detailPO.CheckImpresoraRowExists(impresoraNombre2));
+            Assert.True(_detailPO.CheckReservedImpresoras(expectedDetailItems));
+        }
+
+    
+
     }
 }
+
+
+
+
