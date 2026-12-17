@@ -199,5 +199,61 @@ namespace AppForSEII.UIT.UCCompraAccesorios
 
             Assert.True(_createPO.CheckValidationError());
         }
+        [Theory]
+        [InlineData(accesorioCategoria2, "Bobina", "Jorge", "García López", "Calle Mayor 10, Albacete", "600123456", "Tarjeta de Crédito")]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UC1_BF_AF2_2_AF2_2_AF7_2_Exam(
+            string filtroCategoria, string filtroNombre,
+            string nombre, string apellidos, string direccion, string telefono, string metodoPago)
+        {
+            Precondition_NavegarAComprarAccesorios();
+            string precioTotalAntes = $"{(accesorioPrecio2 * 2 + accesorioPrecio1):0.00} €";
+            string precioUnitarioFinal = $"{accesorioPrecio1:0.00} €";
+
+            //1 2
+            _selectPO.SearchAccesorios("", filtroCategoria, "");
+            _selectPO.AddAccesorioToCart(accesorioNombre2);
+            _selectPO.AddAccesorioToCart(accesorioNombre2);
+
+            //3 4
+            _selectPO.SearchAccesorios(filtroNombre, "", "");
+            _selectPO.AddAccesorioToCart(accesorioNombre1);
+
+            //5
+            _selectPO.ProceedToPurchase();
+            var expectedBeforeModify = new List<string[]>
+            {
+                new string[] { accesorioNombre2 },
+                new string[] { accesorioNombre1 }
+            };
+            Assert.True(_createPO.CheckCompraItems(expectedBeforeModify));
+            Assert.Contains(precioTotalAntes, _createPO.GetTotalPrice());
+
+            _createPO.PressModifyAccesorios();
+
+            //
+            _selectPO.RemoveAccesorioFromCart(accesorioNombre2);
+            _selectPO.ProceedToPurchase();
+
+            var expectedAfterModify = new List<string[]>
+            {
+                new string[] { accesorioNombre1 }
+            };
+            Assert.True(_createPO.CheckCompraItems(expectedAfterModify));
+
+            //
+            _createPO.FillCompraForm(nombre, apellidos, direccion, telefono, metodoPago);
+            _createPO.PressSubmit();
+            _createPO.ConfirmDialog();
+
+            //
+            var expectedDetailItems = new List<string[]>
+            {
+                new string[] { accesorioNombre1, "1", precioUnitarioFinal, precioUnitarioFinal }
+            };
+            Assert.True(_detailPO.CheckCompraDetail(direccion, precioUnitarioFinal));
+            Assert.True(_detailPO.CheckAccesorioRowExists(accesorioNombre1));
+            Assert.True(_detailPO.CheckPurchasedAccesorios(expectedDetailItems));
+        }
     }
 }
